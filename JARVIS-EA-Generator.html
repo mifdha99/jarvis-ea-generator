@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Susun aturan trading dan unduh sumber EA untuk MT5 Strategy Tester."><title>JARVIS EA Generator</title><style>:root{color-scheme:dark;--bg:#0b1118;--panel:#111c27;--ink:#e9f3fd;--muted:#adbecf;--edge:#2b3a49;--a:#71ecd0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 88% 0%,#17353d 0,transparent 44%),var(--bg);color:var(--ink);line-height:1.5}
+.top{max-width:1250px;margin:auto;display:flex;justify-content:space-between;align-items:center;padding:20px 28px;border-bottom:1px solid var(--edge);font-size:.9rem;letter-spacing:.09em;font-weight:780}.top>div{display:flex;gap:12px;align-items:center}.top b{color:var(--a)}.logo{border-radius:9px;background:var(--a);color:#102322;padding:4px 11px;font-size:1.15rem}.tag,.eyebrow{font-size:.82rem;color:var(--a);letter-spacing:.13em;font-weight:780}
+main{max-width:1250px;margin:auto;padding:0 28px}.hero{padding:45px 0 34px}.hero h1{font-weight:820;line-height:1.04;font-size:clamp(2.5rem,7vw,5rem);margin:.45rem 0 .85rem;letter-spacing:-.065em}.hero em{font-style:normal;color:var(--a)}.hero p{max-width:60ch;margin:0;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(260px,1fr);gap:24px}.preset,.preview,.steps,details,.output{border:1px solid var(--edge);border-radius:14px;background:var(--panel);padding:18px}.preset{margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.preset span{font-weight:700}.preset div,.actions{display:flex;gap:8px;flex-wrap:wrap}button{cursor:pointer;font:inherit;font-weight:730;min-height:42px;padding:7px 13px;border-radius:8px;background:#172736;border:1px solid #3c5368;color:var(--ink)}button:hover{border-color:var(--a)}button:disabled{opacity:.48;cursor:not-allowed}button[aria-pressed=true],#build{background:var(--a);color:#102322;border-color:transparent}
+details{margin-bottom:10px;padding:14px 17px}summary{cursor:pointer;font-weight:760;color:var(--ink)}.fields{margin-top:13px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fields label{display:grid;gap:5px;align-content:start;font-size:.94rem;font-weight:640;color:var(--muted)}.fields label[hidden]{display:none}input,select{background:#0d1620;min-height:45px;border:1px solid #42546a;border-radius:8px;padding:8px 10px;width:100%;font:inherit;color:var(--ink)}select{appearance:none;padding-right:30px;background:#0d1620 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a5b7c9' stroke-width='2' fill='none'/%3E%3C/svg%3E") right 11px center/12px no-repeat}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+.actions{margin-top:14px}#status{margin:8px 0 15px;color:var(--muted);min-height:2em}#status[data-error=true]{color:#ffb7aa}
+.preview h2,.steps h2{margin:0 0 8px}.preview .eyebrow{margin:0 0 9px}.preview dl{margin:12px 0}.preview dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--edge)}.preview dt{color:var(--muted)}.preview dd{margin:0;text-align:right;font-weight:700}.note{border-left:3px solid var(--a);padding:4px 0 4px 10px;color:var(--muted)}.steps{margin-top:12px}.steps ol{padding-left:23px;margin-bottom:0;color:var(--muted)}.steps li+li{margin-top:9px}
+.output{margin-top:17px}.output>div{display:flex;align-items:center;justify-content:space-between;gap:10px}.output h2{margin:0 0 8px}.output textarea{width:100%;min-height:260px;border:1px solid var(--edge);border-radius:8px;background:#070e15;color:#bdeddf;padding:13px;font:14px/1.55 ui-monospace,monospace}footer{margin-top:26px;padding:17px 0 25px;border-top:1px solid var(--edge);color:var(--muted)}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.hero{padding-top:32px}.top,main{padding-left:16px;padding-right:16px}}@media(max-width:365px){.fields{grid-template-columns:1fr}.tag{font-size:.65rem}}
+</style></head>
+<body>
+<header class="top"><div><span class="logo" aria-hidden="true">J</span><span>JARVIS <b>LAB</b></span></div><span class="tag">MT5 · STRATEGY TESTER</span></header>
+<main>
+<section class="hero"><div class="eyebrow">WORKBENCH / MQL5</div><h1>JARVIS EA <em>Generator</em></h1><p>Atur sinyal, risiko, dan sesi. Unduh satu file .mq5 untuk diuji di MT5. Tanpa API key atau koneksi ke akun trading.</p></section>
+<div class="layout">
+<form id="form">
+<div class="preset"><span>Mulai dari preset</span><div><button type="button" data-preset="fractal">Fractal M5</button><button type="button" data-preset="ema">EMA M15</button><button type="button" data-preset="range">Breakout M5</button></div></div>
+<div id="controls"></div>
+<div class="actions"><button id="build" type="submit">Buat kode EA</button><button id="download" type="button" disabled>Unduh .mq5</button></div>
+<div id="status" role="status" aria-live="polite">Ubah aturan atau langsung buat kode dari preset.</div>
+</form>
+<aside>
+<section class="preview"><p class="eyebrow">KONFIGURASI EA</p><h2 id="profile">Fractal M5</h2><dl id="facts"></dl><div class="note">Sesi memakai jam server broker. Batas ekuitas menghentikan sesi; hasil bisa melewati batas saat harga meloncat.</div></section>
+<section class="steps"><h2>Setelah diunduh</h2><ol><li>Buka file .mq5 di MetaEditor dan tekan F7 untuk compile.</li><li>Di MT5 Strategy Tester, pilih EA dan <b>Every tick based on real ticks</b>.</li><li>Cek Journal, jumlah trade, profit bersih, dan drawdown.</li></ol></section>
+</aside>
+</div>
+<section class="output" id="output" hidden><div><h2>Pratinjau kode</h2><button id="copy" type="button">Salin kode</button></div><textarea id="code" readonly aria-label="Kode MQL5"></textarea></section>
+<footer>Generator kode, bukan layanan backtest. File dibatasi untuk Strategy Tester. Belum ada hasil profit yang diverifikasi.</footer>
+</main>
+<script>
+globalThis.fields = [["name","Nama file","JARVIS_Fractal_M5","text"],["strategy","Strategi","fractal","select",[["fractal","Fractal terkonfirmasi"],["ema","Persilangan EMA"],["range","Breakout rentang"]]],["tf","Timeframe","M5","select",["M1","M5","M15","M30","H1"]],["direction","Arah transaksi","0","select",[["0","Buy & Sell"],["1","Buy saja"],["2","Sell saja"]]],["bias","Filter EMA tren","50","number",0,500,1],["fast","EMA cepat","9","number",2,499,1],["slow","EMA lambat","21","number",3,500,1],["look","Panjang pencarian / rentang","24","number",5,300,1],["size","Ukuran posisi","0","select",[["0","Lot tetap"],["1","% ekuitas per trade"]]],["lot","Lot tetap","0.01","number",0.001,100,0.001],["risk","Risiko per trade (%)","0.5","number",0.05,5,0.05],["exits","Jarak SL & TP","0","select",[["0","Poin tetap"],["1","Kelipatan ATR"]]],["sl","SL (poin)","300","number",1,1000000,1],["tp","TP (poin)","450","number",1,1000000,1],["atr","Periode ATR","14","number",2,100,1],["slAtr","SL × ATR","1.5","number",0.1,20,0.1],["tpAtr","TP × ATR","2","number",0.1,40,0.1],["spread","Spread maksimum (0 = mati)","0","number",0,100000,1],["trail","Trailing (0 = mati)","0","number",0,1000000,1],["activate","Mulai trailing setelah (poin)","300","number",1,1000000,1],["hour","Jam mulai (jam server MT5)","9","number",0,23,1],["minute","Menit mulai","0","number",0,59,1],["duration","Durasi sesi (menit; 0 = seharian)","60","number",0,1440,1],["loss","Batas turun ekuitas sesi (%)","2","number",0.1,20,0.1],["goal","Target ekuitas sesi (%; 0 = mati)","0","number",0,100,0.1],["limit","Maksimum entry per sesi","5","number",1,100,1],["cool","Jeda antar entry (menit)","5","number",0,1440,1],["magic","Magic Number","851506","number",1,2147483647,1]];
+</script><script>
+globalThis.engine = "#property strict\n#property version \"1.00\"\n#include <Trade/Trade.mqh>\n\n// Dibuat dengan JARVIS EA Generator. Hanya untuk MT5 Strategy Tester.\n@@INPUTS@@\n\nCTrade trade;\nint hFast=INVALID_HANDLE,hSlow=INVALID_HANDLE,hBias=INVALID_HANDLE;\nint hFrac=INVALID_HANDLE,hAtr=INVALID_HANDLE;\ndatetime sessionKey=0,lastBar=0,lastEntry=0;\ndouble startEquity=0;\nint entryCount=0;\nbool locked=false;\nstring note=\"Menunggu sesi\";\n\nint OnInit()\n{\n   if(!MQLInfoInteger(MQL_TESTER))\n   {\n      Print(\"JARVIS: versi ini khusus MT5 Strategy Tester.\");\n      return INIT_FAILED;\n   }\n   if(Strategi<0 || Strategi>2 || Arah<0 || Arah>2 || ModeLot<0 || ModeLot>1 ||\n      ModeSLTP<0 || ModeSLTP>1 || EMA_Cepat<2 || EMA_Lambat<=EMA_Cepat ||\n      EMA_Tren<0 || Panjang_Rentang<5 || Panjang_Rentang>300 ||\n      Lot_Tetap<=0 || Risiko_Per_Trade<=0 || Risiko_Per_Trade>5 ||\n      SL_Poin<=0 || TP_Poin<=0 || ATR_Periode<2 || SL_ATR<=0 || TP_ATR<=0 ||\n      Maks_Spread<0 || Trailing_Poin<0 || Mulai_Trailing<1 ||\n      Jam_Mulai<0 || Jam_Mulai>23 || Menit_Mulai<0 || Menit_Mulai>59 ||\n      Durasi_Menit<0 || Durasi_Menit>1440 || Batas_Rugi<=0 || Target_Sesi<0 ||\n      Maks_Entry<1 || Jeda_Menit<0 || Magic<1)\n      return INIT_PARAMETERS_INCORRECT;\n   trade.SetExpertMagicNumber(Magic);\n   trade.SetDeviationInPoints(20);\n   trade.SetTypeFillingBySymbol(_Symbol);\n   if(Strategi==1) {\n      hFast=iMA(_Symbol,TF,EMA_Cepat,0,MODE_EMA,PRICE_CLOSE);\n      hSlow=iMA(_Symbol,TF,EMA_Lambat,0,MODE_EMA,PRICE_CLOSE);\n      if(hFast==INVALID_HANDLE || hSlow==INVALID_HANDLE) return INIT_FAILED;\n   }\n   if(EMA_Tren>0) {\n      hBias=iMA(_Symbol,TF,EMA_Tren,0,MODE_EMA,PRICE_CLOSE);\n      if(hBias==INVALID_HANDLE) return INIT_FAILED;\n   }\n   if(Strategi==0) { hFrac=iFractals(_Symbol,TF); if(hFrac==INVALID_HANDLE) return INIT_FAILED; }\n   if(ModeSLTP==1) { hAtr=iATR(_Symbol,TF,ATR_Periode); if(hAtr==INVALID_HANDLE) return INIT_FAILED; }\n   return INIT_SUCCEEDED;\n}\nvoid OnDeinit(const int reason)\n{\n   if(hFast!=INVALID_HANDLE) IndicatorRelease(hFast);\n   if(hSlow!=INVALID_HANDLE) IndicatorRelease(hSlow);\n   if(hBias!=INVALID_HANDLE) IndicatorRelease(hBias);\n   if(hFrac!=INVALID_HANDLE) IndicatorRelease(hFrac);\n   if(hAtr!=INVALID_HANDLE) IndicatorRelease(hAtr);\n   Comment(\"\");\n}\ndouble Val(const int handle,const int buffer,const int shift)\n{\n   double a[1];\n   if(CopyBuffer(handle,buffer,shift,1,a)!=1 || !MathIsValidNumber(a[0]) || a[0]==EMPTY_VALUE) return 0;\n   return a[0];\n}\nbool ReadSignal(int &signal)\n{\n   signal=0;\n   if(Bars(_Symbol,TF)<Panjang_Rentang+5) return false;\n   double a=iClose(_Symbol,TF,1), b=iClose(_Symbol,TF,2);\n   if(a<=0 || b<=0) return false;\n   if(Strategi==1) {\n      double f1=Val(hFast,0,1),f2=Val(hFast,0,2),s1=Val(hSlow,0,1),s2=Val(hSlow,0,2);\n      if(f1<=0 || f2<=0 || s1<=0 || s2<=0) return false;\n      if(f2<=s2 && f1>s1) signal=1;\n      if(f2>=s2 && f1<s1) signal=-1;\n   } else {\n      double hi=0,lo=0;\n      if(Strategi==0) {\n         // Shift 4: pusat fractal sudah terkonfirmasi sebelum candle sinyal.\n         if(BarsCalculated(hFrac)<Panjang_Rentang+1) return false;\n         for(int k=4;k<=Panjang_Rentang && (hi==0 || lo==0);k++) {\n            if(hi==0) hi=Val(hFrac,0,k);\n            if(lo==0) lo=Val(hFrac,1,k);\n         }\n      } else {\n         int h=iHighest(_Symbol,TF,MODE_HIGH,Panjang_Rentang,2);\n         int l=iLowest(_Symbol,TF,MODE_LOW,Panjang_Rentang,2);\n         if(h<0 || l<0) return false;\n         hi=iHigh(_Symbol,TF,h); lo=iLow(_Symbol,TF,l);\n      }\n      if(hi>0 && b<=hi && a>hi) signal=1;\n      if(lo>0 && b>=lo && a<lo) signal=-1;\n   }\n   if(signal!=0 && EMA_Tren>0) {\n      double m=Val(hBias,0,1);\n      if(m<=0) return false;\n      if((signal>0 && a<=m)||(signal<0 && a>=m)) signal=0;\n   }\n   if((Arah==1 && signal<0)||(Arah==2 && signal>0)) signal=0;\n   return true;\n}\nulong OwnPosition()\n{\n   for(int i=PositionsTotal()-1;i>=0;i--) {\n      ulong t=PositionGetTicket(i);\n      if(t>0 && PositionGetString(POSITION_SYMBOL)==_Symbol &&\n         (ulong)PositionGetInteger(POSITION_MAGIC)==Magic) return t;\n   }\n   return 0;\n}\nbool HasSymbolPosition()\n{\n   for(int i=PositionsTotal()-1;i>=0;i--)\n      if(PositionGetTicket(i)>0 && PositionGetString(POSITION_SYMBOL)==_Symbol) return true;\n   return false;\n}\ndouble Snap(const double v,const bool up)\n{\n   double step=SymbolInfoDouble(_Symbol,SYMBOL_TRADE_TICK_SIZE);\n   if(step<=0) return 0;\n   double units=up?MathCeil(v/step-1e-8):MathFloor(v/step+1e-8);\n   return NormalizeDouble(units*step,_Digits);\n}\ndouble Lots(const ENUM_ORDER_TYPE kind,const double entry,const double sl)\n{\n   double wanted=Lot_Tetap;\n   if(ModeLot==1) {\n      double pnl=0;\n      if(!OrderCalcProfit(kind,_Symbol,1.0,entry,sl,pnl) || pnl>=0) return 0;\n      wanted=AccountInfoDouble(ACCOUNT_EQUITY)*Risiko_Per_Trade/100.0/(-pnl);\n   }\n   double step=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP);\n   double minlot=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MIN);\n   double maxlot=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MAX);\n   if(step<=0 || minlot<=0 || wanted+1e-10<minlot || maxlot<minlot) return 0;\n   if(ModeLot==0 && wanted>maxlot+1e-10) return 0;\n   double result=NormalizeDouble(MathFloor(MathMin(wanted,maxlot)/step+1e-8)*step,8);\n   if(result+1e-10<minlot) return 0;\n   if(ModeLot==0 && MathAbs(result-wanted)>1e-8) return 0;\n   return result;\n}\nbool Executed() { return trade.ResultRetcode()==TRADE_RETCODE_DONE || trade.ResultRetcode()==TRADE_RETCODE_DONE_PARTIAL; }\nvoid RequestClose(const ulong ticket)\n{\n   if(!trade.PositionClose(ticket) || !Executed())\n      Print(\"JARVIS tutup: \",trade.ResultRetcode(),\" \",trade.ResultRetcodeDescription());\n}\nvoid TryTrail(const ulong t,const MqlTick &q)\n{\n   if(Trailing_Poin<=0 || !PositionSelectByTicket(t)) return;\n   bool buy=PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY;\n   double price=buy?q.bid:q.ask, entry=PositionGetDouble(POSITION_PRICE_OPEN);\n   if((buy?price-entry:entry-price)<Mulai_Trailing*_Point) return;\n   double old=PositionGetDouble(POSITION_SL),tp=PositionGetDouble(POSITION_TP);\n   double next=Snap(price+(buy?-1:1)*Trailing_Poin*_Point,!buy);\n   double minGap=MathMax(SymbolInfoInteger(_Symbol,SYMBOL_TRADE_STOPS_LEVEL),\n                         SymbolInfoInteger(_Symbol,SYMBOL_TRADE_FREEZE_LEVEL))*_Point;\n   double gap=buy?price-next:next-price;\n   if(next<=0 || gap<=minGap+_Point*1e-4 || (old>0 && (buy?next<=old:next>=old))) return;\n   if(old>0 && MathAbs(price-old)<=minGap) return;\n   if(tp>0 && MathAbs(price-tp)<=minGap) return;\n   if(!trade.PositionModify(t,next,tp) || !Executed())\n      Print(\"JARVIS trailing: \",trade.ResultRetcode(),\" \",trade.ResultRetcodeDescription());\n}\nvoid Panel(const string state)\n{\n   if(!MQLInfoInteger(MQL_VISUAL_MODE)) return;\n   double move=startEquity>0?(AccountInfoDouble(ACCOUNT_EQUITY)/startEquity-1)*100:0;\n   Comment(\"JARVIS EA  |  \",_Symbol,\" \",EnumToString(TF),\n           \"\\n\",state,\"  |  Entry: \",entryCount,\"/\",Maks_Entry,\n           \"\\nEkuitas sesi: \",DoubleToString(move,2),\"%\");\n}\nvoid OnTick()\n{\n   MqlTick q;\n   if(!SymbolInfoTick(_Symbol,q) || q.ask<q.bid || q.bid<=0) return;\n   MqlDateTime d;\n   TimeToStruct(q.time,d); d.hour=0; d.min=0; d.sec=0;\n   datetime key=StructToTime(d);\n   if(Durasi_Menit>0) {\n      key+=Jam_Mulai*3600+Menit_Mulai*60;\n      if(q.time<key) key-=86400;\n   }\n   bool active=(Durasi_Menit==0 || q.time<key+Durasi_Menit*60);\n   ulong own=OwnPosition();\n   if(key!=sessionKey) {\n      if(own>0) { Panel(\"Tutup posisi dari sesi sebelumnya\"); RequestClose(own); return; }\n      sessionKey=key; entryCount=0; startEquity=0; lastEntry=0; lastBar=0; locked=false;\n   }\n   if(active && startEquity<=0) {\n      startEquity=AccountInfoDouble(ACCOUNT_EQUITY);\n      // Jangan gunakan sinyal sebelum sesi dimulai.\n      lastBar=iTime(_Symbol,TF,0);\n   }\n   double move=startEquity>0?(AccountInfoDouble(ACCOUNT_EQUITY)/startEquity-1)*100:0;\n   if(startEquity>0 && (move<=-Batas_Rugi || (Target_Sesi>0 && move>=Target_Sesi))) locked=true;\n   if(!active || locked) {\n      Panel(locked?\"Sesi dihentikan oleh batas ekuitas\":\"Di luar sesi\");\n      if(own>0) RequestClose(own);\n      return;\n   }\n   if(own>0) {\n      lastBar=iTime(_Symbol,TF,0);\n      Panel(\"Kelola posisi\"); TryTrail(own,q); return;\n   }\n   Panel(\"Menunggu sinyal candle tutup\");\n   datetime bar=iTime(_Symbol,TF,0);\n   if(bar<=0 || bar==lastBar) return;\n   int signal=0;\n   if(!ReadSignal(signal)) return;\n   lastBar=bar;\n   if(signal==0 || HasSymbolPosition() || entryCount>=Maks_Entry ||\n      (lastEntry>0 && q.time-lastEntry<Jeda_Menit*60)) return;\n   if(Maks_Spread>0 && (q.ask-q.bid)/_Point>Maks_Spread+1e-6) {\n      Print(\"JARVIS lewati: spread melebihi batas.\"); return;\n   }\n   double ds=SL_Poin*_Point,dt=TP_Poin*_Point;\n   if(ModeSLTP==1) {\n      double v=Val(hAtr,0,1);\n      if(v<=0) return;\n      ds=v*SL_ATR; dt=v*TP_ATR;\n   }\n   bool buy=signal>0;\n   ENUM_ORDER_TYPE kind=buy?ORDER_TYPE_BUY:ORDER_TYPE_SELL;\n   double entry=buy?q.ask:q.bid;\n   double sl=Snap(entry+(buy?-ds:ds),!buy),tp=Snap(entry+(buy?dt:-dt),buy);\n   double bidClose=buy?q.bid:q.ask;\n   double rule=SymbolInfoInteger(_Symbol,SYMBOL_TRADE_STOPS_LEVEL)*_Point;\n   if(sl<=0 || tp<=0 || (buy?bidClose-sl:sl-bidClose)<=rule+_Point*1e-4 ||\n      (buy?tp-bidClose:bidClose-tp)<=rule+_Point*1e-4) {\n      Print(\"JARVIS lewati: SL/TP tidak valid terhadap quote atau batas broker.\"); return;\n   }\n   double qty=Lots(kind,entry,sl), margin=0;\n   if(qty<=0 || !OrderCalcMargin(kind,_Symbol,qty,entry,margin) ||\n      margin>AccountInfoDouble(ACCOUNT_MARGIN_FREE)) {\n      Print(\"JARVIS lewati: lot atau margin tidak valid.\"); return;\n   }\n   bool sent=buy?trade.Buy(qty,_Symbol,entry,sl,tp,\"JARVIS\"):trade.Sell(qty,_Symbol,entry,sl,tp,\"JARVIS\");\n   if(sent && (Executed() || trade.ResultRetcode()==TRADE_RETCODE_PLACED)) { entryCount++; lastEntry=q.time; }\n   else Print(\"JARVIS entry: \",trade.ResultRetcode(),\" \",trade.ResultRetcodeDescription());\n}\n";
+</script><script>
+"use strict";
+const names={strategy:"Strategi",tf:"TF",direction:"Arah",bias:"EMA_Tren",fast:"EMA_Cepat",slow:"EMA_Lambat",look:"Panjang_Rentang",size:"ModeLot",lot:"Lot_Tetap",risk:"Risiko_Per_Trade",exits:"ModeSLTP",sl:"SL_Poin",tp:"TP_Poin",atr:"ATR_Periode",slAtr:"SL_ATR",tpAtr:"TP_ATR",spread:"Maks_Spread",trail:"Trailing_Poin",activate:"Mulai_Trailing",hour:"Jam_Mulai",minute:"Menit_Mulai",duration:"Durasi_Menit",loss:"Batas_Rugi",goal:"Target_Sesi",limit:"Maks_Entry",cool:"Jeda_Menit",magic:"Magic"};
+const decimal=new Set(["lot","risk","slAtr","tpAtr","loss","goal"]);
+const defaults=Object.fromEntries(fields.map(f=>[f[0],f[2]]));
+const presets={
+  fractal:{},
+  ema:{name:"JARVIS_EMA_M15",strategy:"ema",tf:"M15",bias:"0",fast:"9",slow:"21",exits:"1"},
+  range:{name:"JARVIS_Breakout_M5",strategy:"range",tf:"M5",bias:"50",look:"20",exits:"1"}
+};
+function parse(raw) {
+  const v={};
+  for(const [id,label,def,type,min,max,step] of fields){
+    const s=String(raw[id]??def).trim();
+    if(type==="text"){
+      if(!/^[A-Za-z][A-Za-z0-9_-]{0,39}$/.test(s)) throw Error("Nama file: gunakan huruf, angka, garis bawah, atau tanda minus (maks. 40). Awali dengan huruf.");
+      v[id]=s;
+    } else if(type==="select"){
+      if(!min.some(x=>String(Array.isArray(x)?x[0]:x)===s)) throw Error("Pilihan "+label+" tidak dikenal.");
+      v[id]=id==="tf"?s:id==="strategy"?({fractal:0,ema:1,range:2}[s]):Number(s);
+    } else {
+      const n=Number(s), steps=(n-min)/step;
+      if(s===""||!Number.isFinite(n)||n<min||n>max||Math.abs(steps-Math.round(steps))>1e-6)
+        throw Error(label+": masukkan angka "+min+"–"+max+" (kelipatan "+step+").");
+      v[id]=n;
+    }
+  }
+  if(v.fast>=v.slow){
+    if(v.strategy===1) throw Error("EMA cepat harus lebih kecil dari EMA lambat.");
+    v.fast=9;v.slow=21;
+  }
+  return v;
+}
+function generate(v,engine){
+  if(!engine.includes("@@INPUTS@@")) throw Error("Templat kode tidak tersedia.");
+  const m={strategy:"0 Fractal, 1 EMA, 2 Breakout",direction:"0 Keduanya, 1 Buy, 2 Sell",size:"0 Lot tetap, 1 Persen risiko",exits:"0 Poin tetap, 1 ATR"};
+  const lines=fields.filter(f=>f[0]!=="name").map(([id,label])=>{
+    const type=id==="tf"?"ENUM_TIMEFRAMES":id==="magic"?"ulong":decimal.has(id)?"double":"int";
+    const n=id==="tf"?"PERIOD_"+v[id]:decimal.has(id)?v[id].toFixed(3):String(v[id]);
+    return "input "+type+" "+names[id]+" = "+n+"; // "+(m[id]??label);
+  });
+  return "// "+v.name+".mq5\n"+engine.replace("@@INPUTS@@",lines.join("\n"));
+}
+if(typeof module!=="undefined") module.exports={parse,generate,defaults,presets};
+if(typeof document!=="undefined"){
+  const el=id=>document.getElementById(id), form=el("form"), status=el("status");
+  const labels={}, controls={};
+  const groups=[
+    ["Sinyal masuk",["name","strategy","tf","direction","bias","fast","slow","look"]],
+    ["Lot, stop loss, dan take profit",["size","lot","risk","exits","sl","tp","atr","slAtr","tpAtr"]],
+    ["Eksekusi dan trailing",["spread","trail","activate","limit","cool","magic"]],
+    ["Sesi dan batas ekuitas",["hour","minute","duration","loss","goal"]]
+  ];
+  const add=(tag,txt,parent)=>{const a=document.createElement(tag);if(txt!=null)a.textContent=txt;if(parent)parent.append(a);return a;};
+  groups.forEach(([title,keys],i)=>{
+    const d=add("details",null,el("controls"));d.open=i<2||i===3;add("summary",title,d);
+    const box=add("div",null,d);box.className="fields";
+    for(const key of keys){
+      const [id,label,def,type,min,max,step]=fields.find(f=>f[0]===key);
+      const labelEl=add("label",null,box);labels[id]=labelEl; add("span",label,labelEl);
+      const c=add(type==="select"?"select":"input",null,labelEl);controls[id]=c;
+      if(type==="select"){
+        for(const item of min){const [val,txt]=Array.isArray(item)?item:[item,item];add("option",txt,c).value=val;}
+      }else{
+        c.type=type;c.required=true;
+        if(type==="number"){c.min=min;c.max=max;c.step=step;c.inputMode=step<1?"decimal":"numeric";}
+        else c.maxLength=40;
+      }
+      c.value=def;
+    }
+  });
+  const read=()=>Object.fromEntries(Object.entries(controls).map(([k,c])=>[k,c.value]));
+  const padded=v=>String(v).padStart(2,"0");
+  let code="",file="";
+  function tell(message,error=false){status.textContent=message;status.dataset.error=String(error);}
+  function setVisible(id,show){labels[id].hidden=!show;controls[id].disabled=!show;}
+  function update(){
+    const v=read();
+    for(const k of ["fast","slow"])setVisible(k,v.strategy==="ema");
+    setVisible("look",v.strategy!=="ema");
+    setVisible("lot",v.size==="0");setVisible("risk",v.size==="1");
+    for(const k of ["sl","tp"])setVisible(k,v.exits==="0");
+    for(const k of ["atr","slAtr","tpAtr"])setVisible(k,v.exits==="1");
+    setVisible("activate",Number(v.trail)>0);
+    for(const k of ["hour","minute"])setVisible(k,Number(v.duration)>0);
+    const titles={fractal:"Fractal",ema:"Persilangan EMA",range:"Breakout rentang"};
+    el("profile").textContent=titles[v.strategy]+" · "+v.tf;
+    const facts=el("facts");facts.replaceChildren();
+    for(const [name,value] of [
+      ["Posisi",v.size==="0"?v.lot+" lot":v.risk+"% per trade"],
+      ["Stop / target",v.exits==="0"?v.sl+" / "+v.tp+" poin":v.slAtr+" / "+v.tpAtr+" ATR"],
+      ["Sesi",Number(v.duration)?padded(v.hour)+":"+padded(v.minute)+" · "+v.duration+" menit":"Seharian"],
+      ["Batas ekuitas","−"+v.loss+"%"+(Number(v.goal)?" / +"+v.goal+"%":"")]
+    ]){const row=add("div",null,facts);add("dt",name,row);add("dd",value,row);}
+    for(const b of document.querySelectorAll("[data-preset]")){
+      const target={...defaults,...presets[b.dataset.preset]};
+      b.setAttribute("aria-pressed",Object.keys(target).every(k=>v[k]===target[k])?"true":"false");
+    }
+  }
+  function invalidate(){
+    code="";el("output").hidden=true;el("download").disabled=true;
+    tell("Klik Buat kode EA untuk memakai konfigurasi ini.");update();
+  }
+  for(const b of document.querySelectorAll("[data-preset]")) b.addEventListener("click",()=>{
+    const vals={...defaults,...presets[b.dataset.preset]};
+    for(const [k,c] of Object.entries(controls))c.value=vals[k];
+    invalidate();
+  });
+  form.noValidate=true;
+  form.addEventListener("input",invalidate);
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    try{
+      const raw=read();
+      for(const [k,c] of Object.entries(controls))if(c.disabled)raw[k]=defaults[k];
+      const v=parse(raw);
+      code=generate(v,globalThis.engine);file=v.name+".mq5";
+      el("code").value=code;el("output").hidden=false;el("download").disabled=false;
+      tell(file+" siap diunduh. Belum dikompilasi atau diuji di MT5.");
+    }catch(e){tell(e.message,true);}
+  });
+  el("download").addEventListener("click",()=>{
+    if(!code)return;
+    const url=URL.createObjectURL(new Blob([code],{type:"text/plain;charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  });
+  el("copy").addEventListener("click",async()=>{
+    try{await navigator.clipboard.writeText(code);el("copy").textContent="Tersalin";setTimeout(()=>el("copy").textContent="Salin kode",1500);}
+    catch{el("code").focus();el("code").select();}
+  });
+  update();
+}
+</script>
+</body></html>
