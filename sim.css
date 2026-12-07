@@ -31,3 +31,13 @@ body.chart-full .chartStage canvas{height:100%;position:absolute;inset:0}
 body.chart-full .chart-foot{margin-block:4px}
 body.chart-full #chartPlanInfo,body.chart-full #chartTrace{margin:3px 0}
 @media(max-width:520px){.chartTools button,.transport button,#chartPlanActions button{padding:4px 7px;min-height:34px;font-size:.83rem}.charthead .pill{font-size:.74rem}.charthead h2{font-size:1rem}#chartPlanActions,#chartTrace{font-size:.75rem}}
+
+#textSheet{position:absolute;z-index:4;inset:6px;padding:10px;background:#102130fa;border:1px solid #52687c;border-radius:10px;overflow:auto}
+#textSheet[hidden]{display:none}
+#textSheet h3{margin:0}
+#textSheet label,#textResult{display:block;color:var(--muted);font-size:.88rem;margin-block:4px}
+#strategyInput{display:block;width:100%;min-height:75px;resize:vertical;border:1px solid #40576d;border-radius:8px;padding:7px;background:#0a1723;color:var(--text);font:inherit;font-size:16px}
+#textResult ol,#textResult ul{margin:5px 0;padding-left:1.25em}
+#textResult .err{color:#ffa8b4}
+#textResult .warn{color:#ffe099}
+@media(max-width:520px){#textSheet{padding:8px}#textSheet button{min-height:34px;padding:4px 7px;font-size:.85rem}}

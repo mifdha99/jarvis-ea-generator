@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Simulator | JARVIS EA Lab</title><link rel="stylesheet" href="sim.css"><script src="sim-engine.js" defer></script><script src="sim-cycle.js" defer></script><script src="sim-export.js" defer></script><script src="xauusd-60m.js" defer></script><script src="sim-plan.js" defer></script><script src="sim-ui.js" defer></script></head>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Simulator | JARVIS EA Lab</title><link rel="stylesheet" href="sim.css"><script src="sim-engine.js" defer></script><script src="sim-cycle.js" defer></script><script src="sim-export.js" defer></script><script src="xauusd-60m.js" defer></script><script src="sim-plan.js" defer></script><script src="sim-text.js" defer></script><script src="sim-ui.js" defer></script></head>
 <body>
 <header><a href="./" class="nav">JARVIS EA LAB</a><a href="./" class="btn">Generator .mq5</a></header>
 <main>
@@ -7,8 +7,13 @@
 <div class="charthead"><div><span id="source" class="eyebrow">DEMO SINTETIS</span><h2 id="market">Pasar contoh · M5</h2></div><div class="actions"><span id="trend" class="pill">Menunggu candle</span><button type="button" id="chartFull" aria-pressed="false">Layar penuh</button></div></div>
 <div class="quotes" id="quotes"></div>
 <div class="chartTools" role="group" aria-label="Rancang langsung dari chart">
-<button type="button" id="marketBuy" class="buyBtn">Buy</button><button type="button" id="marketSell" class="sellBtn">Sell</button><button type="button" id="planTP">TP</button><button type="button" id="planSL">SL / Trailing</button><button type="button" id="planNext">Jika harga melawan</button></div>
+<button type="button" id="marketBuy" class="buyBtn">Buy</button><button type="button" id="marketSell" class="sellBtn">Sell</button><button type="button" id="planTP">TP</button><button type="button" id="planSL">SL / Trailing</button><button type="button" id="planNext">Jika harga melawan</button><button type="button" id="textPlan" class="primary">Tulis strategi</button></div>
 <div class="chartStage"><canvas id="chart" aria-label="Chart candlestick Bid, EMA, level entry, pending, stop loss dan take profit"></canvas><div id="chartHandles" aria-label="Level yang dapat digeser"></div>
+<div id="textSheet" hidden><div class="row"><h3>Tulis strategi</h3><button type="button" id="textClose">Tutup</button></div>
+<label for="strategyInput">Tulis satu langkah per baris atau kalimat.</label>
+<textarea id="strategyInput" rows="4" maxlength="3500" placeholder="Jika tren naik, Buy 0,01 lot. Jika Buy aktif, TP 300 poin dan SL 350 poin."></textarea>
+<div class="actions"><button type="button" id="textExample">Isi contoh</button><button type="button" id="textPreview" class="primary">Baca strategi</button><button type="button" id="textApply" disabled>Terapkan ke chart</button></div>
+<div id="textResult" aria-live="polite">Diproses di HP atau browser ini, tanpa API. Kalimat yang belum dipahami tidak akan diterapkan.</div></div>
 <div id="chartSheet" hidden><div class="row"><h3 id="sheetTitle">Pengaturan</h3><button type="button" id="sheetClose">Tutup</button></div><form id="sheetForm"><div id="sheetFields" class="inputs"></div><button type="submit" class="primary">Simpan pengaturan</button></form><p id="sheetError" role="status"></p></div></div>
 <div id="chartPlanInfo" aria-live="polite">Pilih Buy atau Sell untuk mulai menyusun siklus dari chart.</div>
 <div id="chartPlanActions" class="actions" hidden><button type="button" id="planStart" class="primary">Play dari titik ini</button><button type="button" id="planBuilder">Salin ke Rancang Siklus</button><button type="button" id="planClear">Hapus rancangan chart</button></div>

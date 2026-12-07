@@ -235,10 +235,11 @@ function afterPlanTick(){
  if(!chartRound)return false;
  if(sim.cycle?.phase==="done"){run=false;status("Siklus selesai. Cek jejak di bawah chart.");return true;}
  const p=currentLayer();
- if(p&&plan.follow==="pause"&&!chartRound.prompted){
+ if(p&&plan.follow==="pause"&&!chartRound.prompted&&(plan.followGate!=="off"||!p.trail)){
   const gain=(sim.quote(p.buy,false)-p.entry)*(p.buy?1:-1)/settings.point;
-  if(gain<=-plan.trigger+1e-7){
-   chartRound.prompted=true;run=false;sim.stamp("Harga melawan "+plan.trigger+" poin: menunggu tindakan");
+  const peak=sim.cycle.slots[1]?.high??0;
+  if(plan.followWhen==="peak"?(peak>0&&peak-gain+1e-7>=plan.trigger):gain<=-plan.trigger+1e-7){
+   chartRound.prompted=true;run=false;sim.stamp((plan.followWhen==="peak"?"Mundur dari puncak ":"Harga melawan ")+plan.trigger+" poin: menunggu tindakan");
    showSheet("next");status("Replay dijeda. Pilih tindakan saat harga melawan.");
    return true;
   }
@@ -256,6 +257,39 @@ function repricePending(o,price){
  if(px<=0||g<=1e-10||g+1e-10<settings.minGap*settings.point)throw Error("Pending harus tetap di sisi yang benar dan di luar jarak minimum.");
  o.price=px;sim.stamp("#"+o.id+" harga pending digeser");
 }
+const T=JarvisText, textInput=$("strategyInput"), textResult=$("textResult");
+let parsedText=null;
+try{textInput.value=localStorage.getItem("jarvis-strategy-text")??"";}catch{}
+function closeText(){$("textSheet").hidden=true;}
+function clearTextPreview(){
+ parsedText=null;$("textApply").disabled=true;
+ textResult.textContent="Klik Baca strategi untuk melihat aturan sebelum diterapkan.";
+ try{localStorage.setItem("jarvis-strategy-text",textInput.value);}catch{}
+}
+textInput.oninput=clearTextPreview;
+$("textPlan").onclick=()=>{
+ run=false;clock=null;closeSheet();$("play").textContent="Putar";
+ $("textSheet").hidden=false;
+};
+$("textClose").onclick=closeText;
+$("textExample").onclick=()=>{textInput.value=T.example;clearTextPreview();};
+$("textPreview").onclick=()=>{
+ const res=T.parse(textInput.value);
+ parsedText=res.plan??null;$("textApply").disabled=!parsedText;textResult.replaceChildren();
+ if(!parsedText){
+  const ul=el("ul",null,textResult);ul.className="err";
+  for(const m of res.errors)el("li",m,ul);
+  el("div","Tidak ada perubahan pada chart.",textResult);return;
+ }
+ const ol=el("ol",null,textResult);for(const m of T.summary(res.plan))el("li",m,ol);
+ for(const w of res.warnings)el("div",w,textResult).className="warn";
+};
+$("textApply").onclick=()=>{
+ if(!parsedText)return;
+ if(sim.pos.length||sim.pending.length){el("div","Klik Stop untuk menyelesaikan order virtual sebelumnya, lalu terapkan lagi.",textResult).className="err";return;}
+ plan={...parsedText};chartRound=null;sim.cycle=null;applied=null;closeText();render();
+ status("Strategi tertulis sudah ditampilkan. Geser level jika perlu, lalu klik Play dari titik ini.");
+};
 function paintPlan(){
  const p=currentLayer(), pend=currentPending();
  const buy=plan&&JarvisReplay.isBuy(plan.type);
@@ -264,12 +298,12 @@ function paintPlan(){
  $("planClear").disabled=!!chartRound&&sim.cycle?.phase!=="done";
  const head=p?presets[p.type]+" aktif @ "+fmt(p.entry):pend?presets[pend.type]+" menunggu @ "+fmt(pend.price):
   plan?presets[plan.type]+" · "+plan.lot+" lot":"Pilih Buy atau Sell untuk mulai menyusun siklus dari chart.";
- const details=plan&&!chartRound?" · TP "+plan.tp+" · "+(plan.slMode==="off"?"SL mati":plan.slMode==="trail"?"Trailing "+plan.trail:"SL "+plan.sl)+" poin · Geser label level di tepi chart.":"";
+ const details=plan&&!chartRound?(plan.when==="up"?" · jika tren naik":plan.when==="down"?" · jika tren turun":"")+" · TP "+plan.tp+" · "+(plan.slMode==="off"?"SL mati":plan.slMode==="trail"?"Trailing "+plan.trail:"SL "+plan.sl)+" poin · Geser label level di tepi chart.":"";
  $("chartPlanInfo").textContent=head+details;
  if(!chartRound){$("chartTrace").textContent="";return;}
  const recent=sim.events.filter(e=>e.text.startsWith("Jika–Maka")||/aktif|ditutup|Siklus|menunggu|digeser/.test(e.text)).slice(-3);
  const n=sim.balance-chartRound.balance;
- $("chartTrace").textContent=(sim.cycle?.phase==="done"?"Siklus selesai":sim.pos.length?"Posisi berjalan":"Menunggu entry")+" · P/L tertutup "+money(n)+" · "+recent.map(e=>e.text).join(" › ");
+ $("chartTrace").textContent=(sim.cycle?.phase==="done"?"Siklus selesai":sim.pos.length?"Posisi berjalan":sim.cycle?.phase==="waiting"&&plan.when!=="start"?"Menunggu tren "+(plan.when==="up"?"naik":"turun")+" dari EMA":"Menunggu entry")+" · P/L tertutup "+money(n)+" · "+recent.map(e=>e.text).join(" › ");
 }
 function planLevels(levels){
  if(!plan)return;
@@ -289,7 +323,8 @@ function planLevels(levels){
  add(ep,"entry","Entry");
  if(plan.tp)add(ep+sgn*plan.tp*settings.point,"tp","TP");
  if(plan.slMode!=="off"&&plan.sl)add(ep-sgn*plan.sl*settings.point,"sl","SL");
- if(plan.follow!=="hold")add(ep-sgn*plan.trigger*settings.point,"adverse","Melawan");
+ if(plan.follow!=="hold"&&plan.followWhen==="adverse")add(ep-sgn*plan.trigger*settings.point,"adverse","Melawan");
+ for(const b of plan.extraFollows??[])if(b.followWhen==="adverse"){const px=ep-sgn*b.trigger*settings.point;if(px>0)levels.push({p:px,name:"Pemicu "+b.trigger,color:color.adverse});}
 }
 function gripClick(item){
  if(item.handle==="pending"){status("Geser label pending saat replay dijeda. Entry yang sudah terisi tidak bisa dipindah.");return;}
@@ -365,7 +400,7 @@ function applyDrag(item,px){
 function sheetOpen(){return !$("chartSheet").hidden;}
 function closeSheet(){$("chartSheet").hidden=true;editKey=null;}
 function showSheet(key,side){
- run=false;$("play").textContent="Putar";
+ closeText();run=false;$("play").textContent="Putar";
  if(chartRound&&sim.cycle?.phase!=="done"&&(key==="entry"||key==="next"&&(!chartRound.prompted||chartRound.followChosen))){
   status("Siklus berjalan. Pilih Stop untuk mengubah entry atau aturan lanjutan.");return;
  }
@@ -377,15 +412,15 @@ function showSheet(key,side){
  const live=currentLayer();
  editKey=key;$("sheetError").textContent="";$("sheetFields").replaceChildren();
  $("sheetTitle").textContent=({entry:"Atur entry",tp:"Atur Take Profit",sl:"Atur Stop Loss / trailing",next:"Jika harga melawan"})[key];
- const f=key==="entry"?[S("type","Jenis entry",next.type,JarvisReplay.isBuy(next.type)?{buy:"Buy pasar",buyStop:"Buy Stop",buyLimit:"Buy Limit"}:{sell:"Sell pasar",sellStop:"Sell Stop",sellLimit:"Sell Limit"}),N("lot","Lot",next.lot,.001),N("entryOffset","Jarak pending dari Bid/Ask (poin)",next.entryOffset,1)]:
+ const f=key==="entry"?[S("type","Jenis entry",next.type,JarvisReplay.isBuy(next.type)?{buy:"Buy pasar",buyStop:"Buy Stop",buyLimit:"Buy Limit"}:{sell:"Sell pasar",sellStop:"Sell Stop",sellLimit:"Sell Limit"}),N("lot","Lot",next.lot,.001),S("when","Mulai entry",next.when,{start:"Saat Play",up:"Jika tren naik",down:"Jika tren turun"}),N("entryOffset","Jarak pending dari Bid/Ask (poin)",next.entryOffset,1)]:
    key==="tp"?[N("tp",live?"Harga TP (0 hapus)":"Jarak TP dari entry (poin; 0 mati)",live?live.target??0:next.tp)]:
    key==="sl"?[S("slMode","Mode",live?(live.trail?"trail":live.stop?"fixed":"off"):next.slMode,{off:"Tanpa SL",fixed:"SL tetap",trail:"SL + trailing"}),N("sl",live?"Harga SL (0 hapus)":"Jarak SL awal (poin; 0 mati)",live?live.stop??0:next.sl),N("trail","Jarak trailing (poin)",live?.trail||next.trail,1),N("activation","Mulai setelah profit (poin)",live?.start??next.activation)]:
-   [N("trigger","Harga melawan dari entry (poin)",next.trigger,1),S("follow","Maka",next.follow,P.followChoices),N("followLot","Lot layer 2",next.followLot,.001),N("followOffset","Jarak order pending dari Bid/Ask (poin)",next.followOffset,1),N("followTP","TP layer 2 (poin; 0 mati)",next.followTP),N("followSL","SL layer 2 (poin; 0 mati)",next.followSL),N("trail","Jarak trailing (poin)",next.trail,1)];
+   [S("followWhen","Ukur dari",next.followWhen,{adverse:"Entry: harga melawan",peak:"Puncak profit: harga mundur"}),N("trigger","Jarak pemicu (poin)",next.trigger,1),S("follow","Maka",next.follow,P.followChoices),N("followLot","Lot layer 2",next.followLot,.001),N("followOffset","Jarak order pending dari Bid/Ask (poin)",next.followOffset,1),N("followTP","TP layer 2 (poin; 0 mati)",next.followTP),N("followSL","SL layer 2 (poin; 0 mati)",next.followSL),N("followTrail","Jarak trailing lanjutan (poin)",next.followTrail,1)];
  sheetInputs=mount("sheetFields",f);
  const sync=()=>{
   const see=(n,v)=>{if(sheetInputs[n]){sheetInputs[n].parentElement.hidden=!v;sheetInputs[n].disabled=!v;}};
   const type=sheetInputs.type?.value,fol=sheetInputs.follow?.value, sl=sheetInputs.slMode?.value;
-  see("entryOffset",type&&!isMarket(type));see("sl",sl!=="off");see("trail",sl==="trail"||fol==="trail");see("activation",sl==="trail");
+  see("entryOffset",type&&!isMarket(type));see("sl",sl!=="off");see("trail",sl==="trail");see("followTrail",fol==="trail");see("activation",sl==="trail");
   for(const n of ["followLot","followTP","followSL"])see(n,J.orders.includes(fol));
   see("followOffset",J.orders.includes(fol)&&!isMarket(fol));
  };
@@ -413,7 +448,7 @@ $("sheetForm").onsubmit=e=>{
    }
    plan=updated;
   }
-  closeSheet();status(plan&&plan.follow!=="hold"&&plan.slMode!=="off"&&plan.sl>0&&plan.sl<=plan.trigger?"SL sama/dekat dengan pemicu melawan: posisi bisa kena SL sebelum aksi lanjutan. Ubah jaraknya jika aksi harus berjalan lebih dulu.":"Pengaturan chart disimpan.");render();
+  closeSheet();status(plan&&plan.follow!=="hold"&&plan.followWhen==="adverse"&&plan.slMode!=="off"&&plan.sl>0&&plan.sl<=plan.trigger?"SL sama/dekat dengan pemicu melawan: posisi bisa kena SL sebelum aksi lanjutan. Ubah jaraknya jika aksi harus berjalan lebih dulu.":"Pengaturan chart disimpan.");render();
  }catch(err){$("sheetError").textContent=err.message;}
 };
 $("marketBuy").onclick=()=>showSheet("entry","buy");$("marketSell").onclick=()=>showSheet("entry","sell");
@@ -421,20 +456,20 @@ $("planTP").onclick=()=>showSheet("tp");$("planSL").onclick=()=>showSheet("sl");
 $("sheetClose").onclick=closeSheet;
 function full(on){document.body.classList.toggle("chart-full",on);$("chartFull").setAttribute("aria-pressed",String(on));$("chartFull").textContent=on?"Keluar layar penuh":"Layar penuh";}
 $("chartFull").onclick=()=>full(!document.body.classList.contains("chart-full"));
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(sheetOpen())closeSheet();else full(false);}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("textSheet").hidden)closeText();else if(sheetOpen())closeSheet();else full(false);}});
 $("planStart").onclick=()=>{
  try{
   if(!plan)throw Error("Pilih entry dulu.");
   if(sim.i>=data.length-1)throw Error("Data habis. Klik Ulangi replay.");
   if(sim.pos.length||sim.pending.length)throw Error("Klik Stop untuk menutup simulasi sebelumnya.");
   const rs=P.rules(plan), c=new J.Cycle(rs), ep=P.entry(plan,sim.q,settings.point);
-  if(isMarket(plan.type)){
+  if(plan.when==="start"&&isMarket(plan.type)){
    const buy=JarvisReplay.isBuy(plan.type),dir=buy?1:-1,entry=ep+dir*settings.slip*settings.point;
    sim.checkStops(buy,plan.slMode!=="off"&&plan.sl?sim.snap(entry-dir*plan.sl*settings.point):null,plan.tp?sim.snap(entry+dir*plan.tp*settings.point):null);
   }
-  const prev=sim.cycle;c.tick(sim,false);
-  if(!c.count){sim.cycle=prev;throw Error("Entry belum valid. Periksa jarak pending dan Journal.");}
-  sim.cycle=c;chartRound={balance:sim.balance};closeSheet();clock=null;run=true;status("Siklus virtual dimulai dari kutipan saat ini.");render();
+  const prev=sim.cycle;if(plan.when==="start")c.tick(sim,false);
+  if(plan.when==="start"&&!c.count){sim.cycle=prev;throw Error("Entry belum valid. Periksa jarak pending dan Journal.");}
+  sim.cycle=c;chartRound={balance:sim.balance};closeSheet();closeText();clock=null;run=true;status(plan.when==="start"?"Siklus virtual dimulai dari kutipan saat ini.":"Replay berjalan. Entry menunggu tren dari EMA candle tertutup.");render();
  }catch(err){status(err.message,true);render();}
 };
 $("planBuilder").onclick=()=>{

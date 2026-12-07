@@ -39,3 +39,18 @@ Buka **Layar penuh**, pilih **Buy** atau **Sell**, lalu atur lot dan jenis entry
 **Jika harga melawan** dapat memasang layer 2, mulai trailing, menutup siklus, atau menjeda replay dan meminta tindakan. Atur SL cukup jauh jika aksi harus terjadi dulu. **Play dari titik ini** mulai dari kutipan saat ini. Saat posisi utama berakhir, siklus chart membersihkan sisa order dan berhenti. **Stop** menutup posisi dan membatalkan order virtual; **Jeda** tidak. Gunakan **Salin ke Rancang Siklus** untuk melanjutkan sebagai aturan EA. Aksi “Jeda dan pilih tindakan” perlu diganti aksi otomatis sebelum disalin.
 
 XAUUSD historis 60 menit sudah disertakan. Lihat [atribusi data](DATA-XAUUSD.md). [Unduh versi satu file](JARVIS-Simulator-Offline.html) lalu buka file setelah terunduh untuk menjalankan semua fitur dan tick tanpa internet. Pengaturan simulasi awal untuk XAUUSD: point 0,01 dan ukuran kontrak 100 per lot, dapat diubah sesuai simbol broker. Uji chart dan data: `node test-chart-plan.cjs`.
+
+### Tulis strategi di chart
+
+Pilih **Tulis strategi**, ketik langkah dalam bahasa Indonesia, pilih **Baca strategi**, lalu baca ringkasannya dan **Terapkan ke chart**. Kalimat yang tidak dimengerti ditandai dan tidak diterapkan. Siapkan, geser, dan putar chart seperti biasa. **Tulis strategi** tidak mengirim isi strategi ke API, dan kolomnya juga tersedia pada file HTML offline.
+
+Contoh:
+
+```text
+Jika tren naik, Buy 0,01 lot.
+Jika Buy aktif, TP 300 poin dan SL 350 poin.
+Jika harga mundur 100 poin dari puncak profit, trailing SL 50 poin.
+Jika harga turun 200 poin dari entry dan trailing belum aktif, Buy Stop 400 poin 0,02 lot.
+```
+
+Kolom teks menggunakan pola kalimat, bukan AI umum. Ia mendukung satu entry awal dan beberapa cabang, dengan maksimal satu aksi penambahan layer. Untuk aturan lebih bebas, beberapa entry, atau siklus berulang, gunakan **Rancang Siklus**. “Tren” memakai EMA dari pengaturan chart saat ini, dengan candle tertutup. Letakkan trailing sebelum cabang yang mensyaratkan trailing belum aktif jika trailing harus menang saat kedua syarat terjadi pada tick yang sama. Uji parser: `node test-strategy-text.cjs`.
