@@ -1,10 +1,27 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Simulator | JARVIS EA Lab</title><link rel="stylesheet" href="sim.css"><script src="sim-engine.js" defer></script><script src="sim-cycle.js" defer></script><script src="sim-export.js" defer></script><script src="xauusd-60m.js" defer></script><script src="sim-plan.js" defer></script><script src="sim-text.js" defer></script><script src="sim-ui.js" defer></script></head>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Simulator | JARVIS EA Lab</title><link rel="stylesheet" href="sim.css"><script src="sim-engine.js" defer></script><script src="sim-cycle.js" defer></script><script src="sim-export.js" defer></script><script src="xauusd-60m.js" defer></script><script src="sim-plan.js" defer></script><script src="sim-text.js" defer></script><script src="sim-flow.js" defer></script><script src="sim-ui.js" defer></script></head>
 <body>
-<header><a href="./" class="nav">JARVIS EA LAB</a><a href="./" class="btn">Generator .mq5</a></header>
+<header><a href="./" class="nav">JARVIS EA LAB</a><div class="actions viewTabs" role="tablist" aria-label="Ruang kerja"><button type="button" id="chartTab" role="tab" aria-selected="true" aria-controls="chartView">Chart</button><button type="button" id="flowTab" role="tab" aria-selected="false" aria-controls="flowWorkspace" tabindex="-1">Koding Alur</button></div></header>
 <main>
+<section class="card flowWorkspace" id="flowWorkspace" role="tabpanel" aria-labelledby="flowTab" hidden>
+<div class="row"><div><span class="eyebrow">EDITOR STRATEGI · REPLAY LOKAL</span><h1>Koding Alur</h1></div></div>
+<p>Tulis aturan dalam kode JSON. Periksa aturan, jalankan di chart, baru unduh EA dari versi yang diterapkan.</p>
+<div class="flowPath" aria-label="Jalur eksekusi"><span>Router</span><span aria-hidden="true">→</span><span>Policy</span><span aria-hidden="true">→</span><span>Scheduler</span><span aria-hidden="true">→</span><span>Execution</span></div>
+<label for="flowCode">Kode strategi JSON</label>
+<textarea id="flowCode" rows="13" maxlength="24000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="actions">
+<button type="button" id="flowExample">Isi contoh alur</button><button type="button" id="flowFromChart">Ambil dari chart</button><button type="button" id="flowFromBuilder">Ambil dari Rancang Siklus</button>
+<button type="button" id="flowCheck">Periksa kode</button><button type="button" id="flowApply" class="primary">Terapkan ke chart</button><button type="button" id="flowExport" disabled>Ekspor .mq5 dari replay</button>
+</div>
+<p id="flowNotice" role="status">Klik Isi contoh alur untuk mulai.</p>
+<div id="flowSummary"></div>
+<div id="flowStages" aria-label="Status modul"></div>
+<details class="flowDetails"><summary>Arti kode dan status</summary><p><code>when</code> = kondisi, <code>action</code> = aksi, <code>source</code> = layer yang dicek, <code>dest</code> = layer tujuan, <code>lot</code> = volume, <code>distance</code> = jarak poin, <code>trigger</code> = pemicu poin, <code>gate</code> = syarat trailing.</p><p><b>Kondisi:</b> <code>start</code>, <code>up</code>, <code>down</code>, <code>filled</code>, <code>peak</code>, <code>adverse</code>, <code>profit</code>, <code>tp</code>, <code>sl</code>, <code>closed</code>.</p><p><b>Aksi:</b> <code>buy</code>, <code>sell</code>, <code>buyStop</code>, <code>sellStop</code>, <code>buyLimit</code>, <code>sellLimit</code>, <code>setTP</code>, <code>setSL</code>, <code>trail</code>, <code>finish</code>. <b>Gate:</b> <code>any</code>, <code>off</code>, <code>on</code>.</p><p><code>repeat</code> mengulang siklus. <code>maxTicksPerFrame</code> membatasi beban replay per putaran tampilan; tick yang tertunda diproses setelahnya, tidak dibuang. Editor menerima kode aturan, bukan JavaScript, Python, atau file MQL5 yang sudah jadi.</p></details>
+<h2>Log modul</h2><ol id="flowEvents" aria-label="Log modul terbaru"></ol>
+</section>
+<div id="chartView" role="tabpanel" aria-labelledby="chartTab">
 <section class="intro"><span class="eyebrow">REPLAY TICK · ORDER VIRTUAL</span><h1>Simulator Strategi</h1><p>Rancang satu siklus EA dengan aturan <b>Jika → Maka</b>, uji di chart replay, lalu unduh EA.</p><a class="btn primary jump" href="#chartWorkspace">Buka chart simulasi</a> <a class="btn jump" href="#cycle-builder">Rancang Siklus EA</a></section>
 <section class="chart card" id="chartWorkspace">
-<div class="charthead"><div><span id="source" class="eyebrow">DEMO SINTETIS</span><h2 id="market">Pasar contoh · M5</h2></div><div class="actions"><span id="trend" class="pill">Menunggu candle</span><button type="button" id="chartFull" aria-pressed="false">Layar penuh</button></div></div>
+<div class="charthead"><div><span id="source" class="eyebrow">DEMO SINTETIS</span><h2 id="market">Pasar contoh · M5</h2></div><div class="actions"><span id="trend" class="pill">Menunggu candle</span><button type="button" id="chartFlow" hidden>Alur &amp; log</button><button type="button" id="chartFull" aria-pressed="false">Layar penuh</button></div></div>
 <div class="quotes" id="quotes"></div>
 <div class="chartTools" role="group" aria-label="Rancang langsung dari chart">
 <button type="button" id="marketBuy" class="buyBtn">Buy</button><button type="button" id="marketSell" class="sellBtn">Sell</button><button type="button" id="planTP">TP</button><button type="button" id="planSL">SL / Trailing</button><button type="button" id="planNext">Jika harga melawan</button><button type="button" id="textPlan" class="primary">Tulis strategi</button></div>
@@ -17,7 +34,7 @@
 <div id="chartSheet" hidden><div class="row"><h3 id="sheetTitle">Pengaturan</h3><button type="button" id="sheetClose">Tutup</button></div><form id="sheetForm"><div id="sheetFields" class="inputs"></div><button type="submit" class="primary">Simpan pengaturan</button></form><p id="sheetError" role="status"></p></div></div>
 <div id="chartPlanInfo" aria-live="polite">Pilih Buy atau Sell untuk mulai menyusun siklus dari chart.</div>
 <div id="chartPlanActions" class="actions" hidden><button type="button" id="planStart" class="primary">Play dari titik ini</button><button type="button" id="planBuilder">Salin ke Rancang Siklus</button><button type="button" id="planClear">Hapus rancangan chart</button></div>
-<div id="chartTrace" aria-label="Jejak siklus"></div>
+<div id="chartTrace" aria-label="Jejak siklus"></div><div id="flowChartSummary" class="actions" hidden><span id="flowChartStatus"></span><button type="button" id="chartFlowExport" disabled>Ekspor .mq5 dari replay</button></div>
 <div class="chart-foot"><span>Bid / Ask · EMA cepat / lambat · SL / TP</span><label>Zoom <select id="zoom"><option value="24">24 candle</option><option value="48" selected>48 candle</option><option value="90">90 candle</option></select></label></div>
 <div class="transport"><button type="button" id="play" class="primary">Putar</button><button type="button" id="stop">Stop</button><button type="button" id="step">1 tick</button><button type="button" id="candle">1 candle</button><button type="button" id="reset">Ulangi replay</button><label>Kecepatan <select id="speed"><option value="1">1×</option><option value="5" selected>5×</option><option value="25">25×</option><option value="100">100×</option></select></label></div>
 <div class="progress"><progress id="progress"></progress><span id="counter"></span></div>
@@ -40,5 +57,6 @@
 <div class="actions"><button type="button" id="builtIn">Muat XAUUSD historis · 60 menit</button><label class="file btn">Pilih CSV / TSV<input type="file" id="upload" accept=".csv,.tsv,.txt,text/plain,text/csv"></label><button type="button" id="demo">Kembali ke data contoh</button></div>
 <form id="settingsForm"><div id="settings" class="inputs"></div><button class="primary">Terapkan dan ulangi replay</button></form><p>Tick XAUUSD: <a href="https://huggingface.co/datasets/CarlosSilva1/xauusd-ticks">Carlos Silva</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cuplikan 4 Mei 2026, 14:00–15:00 UTC. Replay memakai data yang sudah disertakan, bukan harga live.</p></details></section>
 <footer>Simulator lokal, bukan MT5. Harga asli hanya dari file yang kamu impor; model tidak meniru margin, swap, konversi mata uang, atau antrean broker. P/L memakai ukuran kontrak dan mata uang kuotasi. Tombol .mq5 mengekspor aturan siklus saja untuk Strategy Tester akun hedging. Hasil browser dan MT5 bisa berbeda.</footer>
+</div>
 </main>
 </body></html>

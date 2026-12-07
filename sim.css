@@ -41,3 +41,19 @@ body.chart-full #chartPlanInfo,body.chart-full #chartTrace{margin:3px 0}
 #textResult .err{color:#ffa8b4}
 #textResult .warn{color:#ffe099}
 @media(max-width:520px){#textSheet{padding:8px}#textSheet button{min-height:34px;padding:4px 7px;font-size:.85rem}}
+
+.viewTabs [aria-selected=true]{background:var(--green);color:#052619;border-color:transparent}
+#flowWorkspace{margin-block:14px}
+#flowWorkspace[hidden],#chartView[hidden],#flowChartSummary[hidden],#chartFlow[hidden]{display:none}
+#flowWorkspace h1{margin:.15em 0;font-size:clamp(1.7rem,6vw,2.5rem)}
+#flowWorkspace label{display:block;margin:7px 0}
+#flowCode{display:block;width:100%;resize:vertical;min-height:210px;padding:10px;border-radius:8px;border:1px solid #40576d;background:#091923;color:var(--text);font:14px/1.4 ui-monospace,monospace;margin-bottom:9px;tab-size:2}
+.flowPath{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:.88rem;color:var(--green)}
+.flowPath span:not([aria-hidden]){border:1px solid #40576d;padding:4px 8px;border-radius:999px}
+#flowStages{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}
+.flowStage{padding:8px;border:1px solid #30445a;border-radius:7px;background:#0e1c2a}
+.flowStage strong{display:block;color:var(--green)}.flowStage span,#flowChartStatus{color:var(--muted);font-size:.83rem}
+#flowSummary,#flowEvents{font-size:.86rem;overflow-wrap:anywhere}#flowSummary ul,#flowEvents{padding-left:1.25em}
+#flowEvents{max-height:9rem;overflow:auto}
+#flowNotice.err{color:#ffa8b4}#flowSummary .warn{color:#ffe099}
+.flowDetails{margin:12px 0}

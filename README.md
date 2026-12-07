@@ -54,3 +54,11 @@ Jika harga turun 200 poin dari entry dan trailing belum aktif, Buy Stop 400 poin
 ```
 
 Kolom teks menggunakan pola kalimat, bukan AI umum. Ia mendukung satu entry awal dan beberapa cabang, dengan maksimal satu aksi penambahan layer. Untuk aturan lebih bebas, beberapa entry, atau siklus berulang, gunakan **Rancang Siklus**. “Tren” memakai EMA dari pengaturan chart saat ini, dengan candle tertutup. Letakkan trailing sebelum cabang yang mensyaratkan trailing belum aktif jika trailing harus menang saat kedua syarat terjadi pada tick yang sama. Uji parser: `node test-strategy-text.cjs`.
+
+### Koding Alur
+
+Tab **Koding Alur** menerima JSON aturan (bukan JavaScript atau MQL5 mentah). Pilih **Isi contoh alur**, **Ambil dari chart**, atau **Ambil dari Rancang Siklus**, lalu edit. **Periksa kode** menampilkan aturan yang dipahami dan menolak format salah atau layer yang tidak terhubung ke entry awal.
+
+**Terapkan ke chart → Putar → Ekspor .mq5 dari replay.** Router memilih snapshot aturan; Policy memeriksa input dan jangkauan layer; Scheduler memberi giliran tick; Execution memakai mesin siklus; Backpressure membatasi tick per frame tanpa membuang sisa tick; Health dan Observability mengumpulkan hasil dan penolakan. Jalur ini berjalan lokal dalam satu browser, bukan layanan AI atau server terpisah.
+
+File ekspor memakai aturan yang benar-benar diterapkan ke replay, bukan draf editor berikutnya. Pengaturan replay, data historis, dan modul antarmuka tidak ikut ke file EA. File hasil ekspor dibatasi ke MT5 Strategy Tester akun hedging. Uji: `node test-flow.cjs`.

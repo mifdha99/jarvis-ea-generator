@@ -22,13 +22,13 @@ const bundled=globalThis.JarvisXAU;
 const historical=()=>bundled.rows.map(([t,b,a])=>({t:bundled.start+t,bid:b/bundled.scale,ask:a/bundled.scale}));
 let settings=config(raw(cfg)),src="demo",fileName="",data=demo(settings.point),sim,run=false,view="positions";
 if(bundled){src="builtin";data=historical();cfg.tf.value="1";cfg.contract.value="100";$("speed").value="100";settings=config(raw(cfg));}
-let applied=null;
+let applied=null,flowConfig=null;
 const J=JarvisCycle, saveKey="jarvis-cycle-v1";
 const canvas=$("chart"),cx=canvas.getContext("2d"), digits=()=>Math.min(10,Math.max(2,Math.ceil(-Math.log10(settings.point))+1));
 const fmt=v=>Number(v).toFixed(digits()).replace(/(\.\d+?)0+$/,"$1");
 function status(value,error=false){$("notice").textContent=value;$("notice").className=error?"err":"";}
 function start(msg){
-  run=false;clock=null;chartRound=null;sim=new Simulator(data,settings);sim.cycle=applied?new J.Cycle(applied.data,applied.repeat):null;sim.step();render();
+  run=false;clock=null;chartRound=null;sim=new Simulator(data,settings);sim.cycle=applied?new J.Cycle(applied.data,applied.repeat):null;sim.step();if(flowConfig)sim.cycle=new F.Flow(flowConfig.spec,settings);render();
   status(msg??"Replay siap. Klik Putar atau 1 tick.");
 }
 $("settingsForm").addEventListener("submit",e=>{e.preventDefault();try{settings=config(raw(cfg));if(src==="demo")data=demo(settings.point);start("Pengaturan diterapkan. Replay, posisi, dan riwayat diulang.");}catch(e){status(e.message,true);}});
@@ -44,9 +44,9 @@ $("builtIn").disabled=!bundled;
 $("builtIn").onclick=()=>{if(!bundled)return;src="builtin";fileName="";data=historical();start("XAUUSD historis siap, 60 menit Bid/Ask. Tidak ada koneksi live.");};
 $("demo").onclick=()=>{src="demo";fileName="";data=demo(settings.point);start("Data contoh aktif. Ini bukan harga historis.");};
 $("reset").onclick=()=>start("Replay diulang. Aturan tetap; posisi dan riwayat dikosongkan.");
-$("play").onclick=()=>{if(sim.i>=data.length-1){status("Data habis. Klik Ulangi replay.");return;}run=!run;clock=null;render();};
-$("step").onclick=()=>{run=false;if(!sim.step())status("Data habis. Klik Ulangi replay.");else afterPlanTick();render();};
-$("candle").onclick=()=>{run=false;const t=sim.active.t;while(sim.step()){if(afterPlanTick()||sim.active.t!==t)break;}render();};
+$("play").onclick=()=>{if(sim.i>=data.length-1){status("Data habis. Klik Ulangi replay.");return;}if(!run&&liveFlow()?.mode==="stopped"){status("Alur sudah dihentikan. Pilih Ulangi replay atau terapkan ulang kode.");return;}run=!run;clock=null;render();};
+$("step").onclick=()=>{run=false;if(!sim.step()){liveFlow()?.end();status("Data habis. Klik Ulangi replay.");}else afterReplayTick();render();};
+$("candle").onclick=()=>{run=false;const t=sim.active.t;while(sim.step()){if(afterReplayTick()||sim.active.t!==t)break;}render();};
 $("zoom").onchange=()=>chart();
 function button(parent,label,fn){const b=el("button",label,parent);b.type="button";b.onclick=fn;return b;}
 function ledger(){
@@ -128,7 +128,7 @@ function render(){
   const v=el("div",null,st);v.className="metric";el("span",label,v);
   const n=el("strong",money(num)+(kind==="percent"?"%":""),v);if(kind==="pnl"&&num)n.className=num>0?"gain":"loss";
  }
- paintPlan();chart();ledger();
+ paintFlow();paintPlan();chart();ledger();
 }
 let phase=0,clock=null;
 setInterval(()=>{
@@ -138,12 +138,13 @@ setInterval(()=>{
  const now=performance.now();
  if(!clock)clock={wall:now,until:sim.q.t};
  clock.until+=Math.min(500,now-clock.wall)*speed;clock.wall=now;
- const n=src==="demo"?(speed===1?1:speed===5?1:speed===25?5:20):2500;
+ const f=liveFlow(), n=Math.min(f?.spec.maxTicksPerFrame??2500,src==="demo"?(speed===1?1:speed===5?1:speed===25?5:20):2500);
  for(let i=0;i<n;i++){
   if(src!=="demo"&&data[sim.i+1]?.t>clock.until)break;
-  if(!sim.step()){run=false;status("Data selesai. Posisi terbuka tetap tercatat di ekuitas.");break;}
-  if(afterPlanTick())break;
+  if(!sim.step()){run=false;f?.end();status("Data selesai. Posisi terbuka tetap tercatat di ekuitas.");break;}
+  if(afterReplayTick())break;
  }
+ if(src!=="demo"&&f)f.frame(run&&data[sim.i+1]?.t<=clock.until);
  render();
 },100);
 new ResizeObserver(()=>chart()).observe(canvas);
@@ -200,7 +201,7 @@ $("cycleExample").onclick=()=>{
 };
 $("cycleRepeat").onchange=persist;
 $("cycleRun").onclick=()=>{
- try{applied={data:J.validate(draft),repeat:$("cycleRepeat").checked};persist();
+ try{applied={data:J.validate(draft),repeat:$("cycleRepeat").checked};flowConfig=null;persist();
  start("Siklus aktif. Pilih 100× dan klik Putar.");
  cycleNote("Siklus diterapkan. Tekan Putar di chart dan lihat keputusan di Journal.");
  }catch(e){cycleNote(e.message,true);}
@@ -230,6 +231,11 @@ function asPlan(type){
 function currentLayer(i=1){
  const id=chartRound?sim.cycle?.slots[i]?.id:null;
  return sim.pos.find(p=>p.id===id);
+}
+function afterReplayTick(){
+ const f=liveFlow();if(f?.fault){run=false;status("Eksekusi alur dijeda: "+f.fault,true);return true;}
+ if(f&&f.phase==="done"&&!f.repeat&&f.mode==="running"){run=false;f.stop("Siklus selesai");status("Siklus kode selesai. Lihat Alur & log atau ekspor .mq5.");return true;}
+ return afterPlanTick();
 }
 function afterPlanTick(){
  if(!chartRound)return false;
@@ -287,7 +293,7 @@ $("textPreview").onclick=()=>{
 $("textApply").onclick=()=>{
  if(!parsedText)return;
  if(sim.pos.length||sim.pending.length){el("div","Klik Stop untuk menyelesaikan order virtual sebelumnya, lalu terapkan lagi.",textResult).className="err";return;}
- plan={...parsedText};chartRound=null;sim.cycle=null;applied=null;closeText();render();
+ plan={...parsedText};chartRound=null;sim.cycle=null;applied=null;flowConfig=null;closeText();render();
  status("Strategi tertulis sudah ditampilkan. Geser level jika perlu, lalu klik Play dari titik ini.");
 };
 function paintPlan(){
@@ -469,7 +475,7 @@ $("planStart").onclick=()=>{
   }
   const prev=sim.cycle;if(plan.when==="start")c.tick(sim,false);
   if(plan.when==="start"&&!c.count){sim.cycle=prev;throw Error("Entry belum valid. Periksa jarak pending dan Journal.");}
-  sim.cycle=c;chartRound={balance:sim.balance};closeSheet();closeText();clock=null;run=true;status(plan.when==="start"?"Siklus virtual dimulai dari kutipan saat ini.":"Replay berjalan. Entry menunggu tren dari EMA candle tertutup.");render();
+  sim.cycle=c;flowConfig=null;chartRound={balance:sim.balance};closeSheet();closeText();clock=null;run=true;status(plan.when==="start"?"Siklus virtual dimulai dari kutipan saat ini.":"Replay berjalan. Entry menunggu tren dari EMA candle tertutup.");render();
  }catch(err){status(err.message,true);render();}
 };
 $("planBuilder").onclick=()=>{
@@ -479,7 +485,108 @@ $("planBuilder").onclick=()=>{
  }catch(err){status(err.message,true);}
 };
 $("planClear").onclick=()=>{plan=null;chartRound=null;closeSheet();render();};
-$("stop").onclick=()=>{run=false;closeSheet();stopClose();status("Simulasi dihentikan. Posisi ditutup dan pending virtual dibatalkan.");render();};
+$("stop").onclick=()=>{run=false;closeSheet();stopClose();liveFlow()?.stop();status("Simulasi dihentikan. Posisi ditutup dan pending virtual dibatalkan.");render();};
+
+const F=JarvisFlow, flowCode=$("flowCode"), flowKey="jarvis-code-v1";
+let checkedFlow=null;
+function liveFlow(){return sim?.cycle instanceof F.Flow?sim.cycle:null;}
+function flowNotice(t,err=false){$("flowNotice").textContent=t;$("flowNotice").className=err?"err":"";}
+function showView(id){
+ const code=id==="flow";if(code){full(false);closeSheet();closeText();}
+ $("chartView").hidden=code;$("flowWorkspace").hidden=!code;
+ for(const [k,on] of [["chartTab",!code],["flowTab",code]]){
+  $(k).setAttribute("aria-selected",String(on));$(k).tabIndex=on?0:-1;
+ }
+ if(!code){$("chartWorkspace").scrollIntoView({block:"start"});chart();}
+ else $("flowWorkspace").scrollIntoView({block:"start"});
+ paintFlow();
+}
+$("chartTab").onclick=()=>showView("chart");$("flowTab").onclick=()=>showView("flow");$("chartFlow").onclick=()=>showView("flow");
+for(const id of ["chartTab","flowTab"])$(id).addEventListener("keydown",e=>{
+ if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+ e.preventDefault();
+ const to=e.key==="Home"?"chart":e.key==="End"?"flow":id==="flowTab"?"chart":"flow";
+ showView(to);$(to==="chart"?"chartTab":"flowTab").focus();
+});
+try{flowCode.value=localStorage.getItem(flowKey)??"";}catch{}
+function saveFlow(){
+ checkedFlow=null;$("flowSummary").replaceChildren();
+ try{localStorage.setItem(flowKey,flowCode.value);}catch{}
+ const f=liveFlow();flowNotice(f?"Draf diubah. Ekspor tetap memakai versi di chart sampai draf baru diterapkan.":"Klik Periksa kode untuk memvalidasi.");
+ paintFlow();
+}
+flowCode.oninput=saveFlow;
+function loadFlowText(s){
+ if(flowCode.value.trim()&&flowCode.value!==s&&!window.confirm("Ganti kode yang sedang diedit?"))return;
+ flowCode.value=s;saveFlow();
+}
+$("flowExample").onclick=()=>loadFlowText(F.example());
+$("flowFromChart").onclick=()=>{
+ try{
+  if(!plan)throw Error("Belum ada rancangan Buy/Sell atau strategi di chart.");
+  if(plan.follow==="pause")throw Error("Ubah “Jeda dan pilih tindakan” menjadi aksi otomatis sebelum diambil.");
+  loadFlowText(F.serialize("Rancangan dari chart",P.rules(plan)));
+ }catch(e){flowNotice(e.message,true);}
+};
+$("flowFromBuilder").onclick=()=>{
+ try{loadFlowText(F.serialize("Rancangan siklus",J.validate(draft),$("cycleRepeat").checked));}
+ catch(e){flowNotice(e.message,true);}
+};
+function checkFlow(){
+ const s=$("flowSummary");s.replaceChildren();checkedFlow=null;
+ try{
+  const spec=F.compile(flowCode.value);checkedFlow=spec;
+  const list=el("ul",null,s);
+  for(const r of spec.rules){
+   const first=J.conditions[r.when]+(["start","up","down"].includes(r.when)?"":" · L"+r.source)+(r.trigger?" · "+r.trigger+" poin":"")+(r.gate==="off"?" · trailing belum aktif":r.gate==="on"?" · trailing aktif":"");
+   const next=J.actions[r.action]+(r.action==="finish"?"":" · L"+r.dest)+(J.orders.includes(r.action)?" · "+r.lot+" lot":"")+(r.distance?" · "+r.distance+" poin":"");
+   el("li",first+" → "+next,list);
+  }
+  for(const w of spec.warnings)el("div",w,s).className="warn";
+  flowNotice("Policy lolos: "+spec.rules.length+" aturan. Terapkan ke chart untuk menguji.");
+  paintFlow();return spec;
+ }catch(e){flowNotice(e.message,true);paintFlow();return null;}
+}
+$("flowCheck").onclick=checkFlow;
+$("flowApply").onclick=()=>{
+ const spec=checkFlow();if(!spec)return;
+ if(sim.pos.length||sim.pending.length){flowNotice("Masih ada posisi atau pending virtual. Buka Chart dan pilih Stop sebelum mengganti strategi.",true);return;}
+ if(sim.i>=data.length-1){flowNotice("Data replay sudah habis. Ulangi replay dulu dari tab Chart.",true);return;}
+ run=false;clock=null;applied=null;plan=null;chartRound=null;
+ flowConfig={spec,source:flowCode.value};sim.cycle=new F.Flow(spec,settings);
+ showView("chart");status("Kode diterapkan. Klik Putar untuk menjalankan di chart, lalu ekspor .mq5.");render();
+};
+function exportFlow(){
+ const f=liveFlow();if(!f?.canExport())return;
+ try{
+  const differs=flowCode.value!==flowConfig?.source;
+  if(differs&&!window.confirm("Draf kode berbeda. Unduh versi yang terakhir dijalankan di chart?"))return;
+  download("JARVIS_Alur_Tester.mq5",f.export(),"text/plain;charset=utf-8");
+  const extra=f.count?"":" Belum ada entry di bagian replay yang diuji.";
+  flowNotice("Ekspor memakai aturan yang sudah diterapkan dan diputar."+extra);status("File .mq5 tester dibuat dari versi replay."+extra);
+ }catch(e){flowNotice(e.message,true);status(e.message,true);}
+}
+$("flowExport").onclick=exportFlow;$("chartFlowExport").onclick=exportFlow;
+function paintFlow(){
+ const f=liveFlow(),m=f?.metrics,ready=!!f?.canExport();
+ $("chartFlow").hidden=!f;$("flowChartSummary").hidden=!f;
+ $("flowExport").disabled=!ready;$("chartFlowExport").disabled=!ready;
+ if(f)$("flowChartStatus").textContent=f.spec.name+" · "+(m.ticks?m.ticks+" tick · "+f.count+" siklus": "Siap, belum diputar")+(f.fault?" · error":"");
+ if($("flowWorkspace").hidden)return;
+ const items=[
+  ["Router",f?"Kode → chart: "+f.spec.name:"Belum ada rancangan di chart"],
+  ["Policy",checkedFlow?checkedFlow.rules.length+" aturan valid":f?f.spec.rules.length+" aturan diterapkan":"Belum diperiksa"],
+  ["Scheduler",f?m.ticks+" tick diproses":"Menunggu replay"],
+  ["Execution",f?f.count+" siklus · "+sim.pos.length+" posisi · "+sim.pending.length+" pending":"Belum dijalankan"],
+  ["Backpressure",f?f.spec.maxTicksPerFrame+" tick/frame · "+m.throttledFrames+" frame dibatasi":"Belum ada antrean"],
+  ["Health",f?(f.fault??(f.mode==="end"?"Data habis":f.mode==="stopped"?(f.count&&f.phase==="done"?"Eksekusi selesai":"Dihentikan"):m.rejects+" penolakan")):"Belum ada hasil"],
+  ["Observability",f?f.events.length+" catatan modul":"Belum ada catatan"]
+ ];
+ const node=$("flowStages");node.replaceChildren();
+ for(const [name,val] of items){const div=el("div",null,node);div.className="flowStage";el("strong",name,div);el("span",val,div);}
+ const log=$("flowEvents");log.replaceChildren();
+ for(const l of f?.events.slice().reverse()??[])el("li",l.unit+": "+l.line,log);
+}
 
 drawCycle();if(draft.length)cycleNote("Aturan tersimpan dimuat. Klik Terapkan untuk menguji.");
 start();
