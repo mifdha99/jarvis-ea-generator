@@ -31,3 +31,11 @@ Di simulator, buka **Rancang siklus EA**. Muat contoh atau pilih kondisi dan tin
 Browser menyimpan draf di perangkat. Gunakan JSON untuk memindahkan aturan ke perangkat lain. **Unduh EA .mq5** mengekspor aturan siklus serta timeframe/EMA yang telah diterapkan. File dibatasi ke MT5 Strategy Tester akun hedging; kompilasi dan pengujian native belum diverifikasi. Browser memakai Bid historis untuk candlestick, sementara MT5 memakai seri chart simbol broker; eksekusi, batas broker, likuiditas, dan spread bisa berbeda. SL/TP yang dipasang setelah fill tidak menjamin proteksi pada harga yang diminta.
 
 Uji mesin replay: `node test-replay.cjs && node test-cycle.cjs`.
+
+### Simulasikan langsung dari chart
+
+Buka **Layar penuh**, pilih **Buy** atau **Sell**, lalu atur lot dan jenis entry. Gunakan **TP** serta **SL / Trailing** untuk atur poin. Geser label entry, TP, SL, atau pemicu melawan di tepi chart. Menggeser rencana entry pasar akan mengubahnya menjadi order pending yang sesuai; Bid/Ask dan entry yang sudah terisi tidak dipindah. Setelah entry terisi, geser TP/SL atau pending saat replay dijeda; perubahan ke order aktif berlaku untuk replay itu saja.
+
+**Jika harga melawan** dapat memasang layer 2, mulai trailing, menutup siklus, atau menjeda replay dan meminta tindakan. Atur SL cukup jauh jika aksi harus terjadi dulu. **Play dari titik ini** mulai dari kutipan saat ini. Saat posisi utama berakhir, siklus chart membersihkan sisa order dan berhenti. **Stop** menutup posisi dan membatalkan order virtual; **Jeda** tidak. Gunakan **Salin ke Rancang Siklus** untuk melanjutkan sebagai aturan EA. Aksi “Jeda dan pilih tindakan” perlu diganti aksi otomatis sebelum disalin.
+
+XAUUSD historis 60 menit sudah disertakan. Lihat [atribusi data](DATA-XAUUSD.md). [Unduh versi satu file](JARVIS-Simulator-Offline.html) lalu buka file setelah terunduh untuk menjalankan semua fitur dan tick tanpa internet. Pengaturan simulasi awal untuk XAUUSD: point 0,01 dan ukuran kontrak 100 per lot, dapat diubah sesuai simbol broker. Uji chart dan data: `node test-chart-plan.cjs`.

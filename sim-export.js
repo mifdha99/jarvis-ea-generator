@@ -11,7 +11,7 @@ input int EMALambat=%SLOW%;
 input bool UlangiSiklus=%REPEAT%;
 input ulong Magic=76120701;
 input int DeviasiPoin=20;
-// Kondisi: 0 naik, 1 turun, 2 aktif, 3 retrace, 4 melawan entry, 5 TP, 6 SL, 7 tutup.
+// Kondisi: 0 naik, 1 turun, 2 aktif, 3 retrace, 4 melawan entry, 5 TP, 6 SL, 7 tutup, 8 mulai, 9 profit dari entry.
 // Aksi: 0-5 order, 6 pasang TP, 7 pasang SL, 8 trailing, 9 akhiri.
 // Edit aturan lewat web untuk membuat ulang file ini.
 struct Rule {int condition,src,action,dst; double lot; int distance,trigger,gate;};
@@ -160,6 +160,7 @@ void OnTick(){
      if(layers[n].trail>0)UpdateExit(n,8,layers[n].trail);
    }
  }
+ const bool starting=phase==0;
  for(int i=0;i<ArraySize(rules);i++){
    if(fired[i])continue;
    Rule r=rules[i];int n=r.src;bool active=layers[n].ticket!=0;
@@ -172,6 +173,8 @@ void OnTick(){
    else if(r.condition==5)ok=layers[n].exitReason==1;
    else if(r.condition==6)ok=layers[n].exitReason==2;
    else if(r.condition==7)ok=layers[n].exitReason!=0;
+   else if(r.condition==8)ok=starting;
+   else if(r.condition==9)ok=active&&Gain(n)+1e-7>=r.trigger;
    if(!ok)continue;
    if(r.action<6)fired[i]=OpenLayer(r);
    else if(r.action<9)fired[i]=UpdateExit(r.dst,r.action,r.distance);

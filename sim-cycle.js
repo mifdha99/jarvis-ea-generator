@@ -1,7 +1,7 @@
 "use strict";
 (() => {
 const {presets,isBuy,isMarket}=globalThis.JarvisReplay;
-const conditions={up:"EMA tren naik",down:"EMA tren turun",filled:"Posisi aktif",peak:"Harga mundur dari puncak profit",adverse:"Harga melawan sejak entry",tp:"Posisi ditutup oleh TP",sl:"Posisi ditutup oleh SL",closed:"Posisi ditutup (apa pun)"};
+const conditions={up:"EMA tren naik",down:"EMA tren turun",filled:"Posisi aktif",peak:"Harga mundur dari puncak profit",adverse:"Harga melawan sejak entry",tp:"Posisi ditutup oleh TP",sl:"Posisi ditutup oleh SL",closed:"Posisi ditutup (apa pun)",start:"Saat simulasi dimulai",profit:"Posisi sudah untung dari entry"};
 const actions={...presets,setTP:"Pasang TP",setSL:"Pasang SL",trail:"Aktifkan trailing SL",finish:"Akhiri siklus"};
 const orders=Object.keys(presets), keys=Object.keys(conditions), acts=Object.keys(actions);
 const sample=()=>[
@@ -20,13 +20,13 @@ function validate(data) {
   if(!Object.hasOwn(conditions,v.when)||!Object.hasOwn(actions,v.action)||!whole(v.source,1,8)||!whole(v.dest,1,8)
    ||!(v.lot>0&&v.lot<=100)||!whole(v.distance,0,100000000)||!whole(v.trigger,0,100000000)||!["any","off","on"].includes(v.gate)
    ||((!orders.includes(v.action)&&v.action!=="finish"||orders.includes(v.action)&&!isMarket(v.action))&&!v.distance)
-   ||(["peak","adverse"].includes(v.when)&&!v.trigger))
+   ||(["peak","adverse","profit"].includes(v.when)&&!v.trigger))
      throw Error("Aturan "+(i+1)+": periksa layer, lot, dan jarak poin.");
   return v;
  });
- if(!rs.some(r=>["up","down"].includes(r.when)&&orders.includes(r.action)))throw Error("Tambahkan aturan tren yang membuka order pertama.");
+ if(!rs.some(r=>["up","down","start"].includes(r.when)&&orders.includes(r.action)))throw Error("Tambahkan aturan mulai atau tren yang membuka order pertama.");
  const writers=new Set(rs.filter(r=>orders.includes(r.action)).map(r=>r.dest));
- if(rs.some(r=>(!["up","down"].includes(r.when)&&!writers.has(r.source))||(!orders.includes(r.action)&&r.action!=="finish"&&!writers.has(r.dest))))
+ if(rs.some(r=>(!["up","down","start"].includes(r.when)&&!writers.has(r.source))||(!orders.includes(r.action)&&r.action!=="finish"&&!writers.has(r.dest))))
    throw Error("Ada layer yang dirujuk tetapi tidak memiliki aturan pembuka.");
  return rs;
 }
@@ -35,6 +35,7 @@ class Cycle {
  clear(){this.slots=Array.from({length:9},()=>null);this.fired=new Set();this.phase="waiting";}
  tick(s,newBar){
   if(this.phase==="done"){if(!this.repeat||!newBar)return;this.clear();}
+  const starting=this.phase==="waiting";
   const pts=s.cfg.point, active=k=>s.pos.find(p=>p.id===k?.id);
   for(const k of this.slots.slice(1)){
    if(!k)continue;
@@ -48,8 +49,8 @@ class Cycle {
    const gain=p?(s.quote(p.buy,false)-p.entry)*(p.buy?1:-1)/pts:0;
    if(r.gate!=="any"&&(!p||(r.gate==="on")!==(p.trail>0)))continue;
    const condition=r.when==="up"||r.when==="down"?newBar&&s.trend===r.when:
-    r.when==="filled"?!!p:r.when==="peak"?!!p&&k.high>0&&k.high-gain+1e-7>=r.trigger:
-    r.when==="adverse"?!!p&&gain<=-r.trigger+1e-7:r.when==="closed"?!!k?.exit:k?.exit===r.when.toUpperCase();
+    r.when==="start"?starting:r.when==="filled"?!!p:r.when==="peak"?!!p&&k.high>0&&k.high-gain+1e-7>=r.trigger:
+    r.when==="adverse"?!!p&&gain<=-r.trigger+1e-7:r.when==="profit"?!!p&&gain+1e-7>=r.trigger:r.when==="closed"?!!k?.exit:k?.exit===r.when.toUpperCase();
    if(!condition)continue;
    try{
     if(orders.includes(r.action)){

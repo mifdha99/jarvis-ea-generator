@@ -12,3 +12,22 @@
 #cycle-builder small{display:block;color:#aabbca;line-height:1.5}
 
 .jump{display:inline-block;margin-top:.6rem} #cycle-builder{scroll-margin-top:.6rem}
+
+.chartTools{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.buyBtn{color:#81f1bd;background:#143527}.sellBtn{color:#ff9aab;background:#391d2a}
+.chartStage{position:relative;min-height:0}
+#chartHandles{position:absolute;inset:0;pointer-events:none}
+.chartHandle{position:absolute;right:4px;z-index:1;pointer-events:auto;touch-action:none;cursor:ns-resize;transform:translateY(-50%);min-height:24px;padding:2px 6px;line-height:1.2;font-size:.72rem;border-color:currentColor;white-space:nowrap}
+#chartSheet{position:absolute;z-index:3;inset:auto 6px 6px;padding:10px;background:#112335f5;border:1px solid #52687c;border-radius:10px;max-height:calc(100% - 12px);overflow:auto}
+#chartSheet h3{margin:0}#sheetError{color:#ff9aab}
+#chartPlanActions[hidden],#chartSheet[hidden]{display:none}
+#chartPlanInfo,#chartTrace{color:var(--muted);font-size:.82rem;line-height:1.3;margin:4px 0;overflow-wrap:anywhere}
+#chartTrace{color:#9de3c9;font-variant-numeric:tabular-nums}
+#chartTrace:empty{display:none}
+body.chart-full{overflow:hidden}
+body.chart-full #chartWorkspace{position:fixed;z-index:10;inset:0;border-radius:0;display:flex;flex-direction:column;overflow:auto;min-height:0;padding:clamp(6px,2vw,16px)}
+body.chart-full .chartStage{flex:1 0 190px}
+body.chart-full .chartStage canvas{height:100%;position:absolute;inset:0}
+body.chart-full .chart-foot{margin-block:4px}
+body.chart-full #chartPlanInfo,body.chart-full #chartTrace{margin:3px 0}
+@media(max-width:520px){.chartTools button,.transport button,#chartPlanActions button{padding:4px 7px;min-height:34px;font-size:.83rem}.charthead .pill{font-size:.74rem}.charthead h2{font-size:1rem}#chartPlanActions,#chartTrace{font-size:.75rem}}
