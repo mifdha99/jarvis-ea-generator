@@ -1,9 +1,13 @@
-# JARVIS EA Generator v1.1
+# JARVIS EA Lab · Generator dan Simulator
 
 Alat web bahasa Indonesia untuk membuat file sumber Expert Advisor (.mq5).
 Tidak memakai API key, server AI, akun broker, atau koneksi ke terminal MT5.
 
-## Pakai
+## Simulator di browser
+
+[Buka Simulator Strategi](https://mifdha99.github.io/jarvis-ea-generator/simulator.html). Uji order manual dan logika jika–maka dengan data contoh atau impor CSV/TSV tick Bid/Ask. Data contoh sintetis. Simulator bukan mesin Strategy Tester MT5 dan tidak mengekspor aturan simulator ke .mq5. Untuk pakai offline, simpan simulator.html, sim.css, sim-engine.js, dan sim-ui.js dalam folder yang sama.
+
+## Pakai generator
 Buka **JARVIS-EA-Generator.html** di browser. Pilih preset, atur nilai, klik **Buat kode EA**, lalu **Unduh .mq5**.
 Alternatif untuk pengembangan: buka `dist/index.html` dengan berkas sefoldernya.
 
