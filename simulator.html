@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Simulator | JARVIS EA Lab</title><link rel="stylesheet" href="sim.css"><script src="sim-engine.js" defer></script><script src="sim-ui.js" defer></script></head>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Simulator | JARVIS EA Lab</title><link rel="stylesheet" href="sim.css"><script src="sim-engine.js" defer></script><script src="sim-cycle.js" defer></script><script src="sim-export.js" defer></script><script src="sim-ui.js" defer></script></head>
 <body>
 <header><a href="./" class="nav">JARVIS EA LAB</a><a href="./" class="btn">Generator .mq5</a></header>
 <main>
@@ -13,8 +13,17 @@
 <div id="notice" role="status" aria-live="polite"></div>
 </section>
 <div id="stats" class="stats" aria-label="Statistik akun simulasi"></div>
+<section class="card" id="cycle-builder">
+<div class="row"><div><span class="eyebrow">EA BUILDER · JIKA → MAKA</span><h2>Rancang siklus EA</h2></div><span class="pill" id="cycleStatus">Belum aktif</span></div>
+<p>Susun aturan dari atas ke bawah. Setiap aturan bisa berjalan sekali per siklus. Pilih layer sumber untuk kondisi, dan layer tujuan untuk tindakan.</p>
+<div class="actions"><button type="button" id="cycleExample">Muat contoh BUY + TP + trailing + layer</button><button type="button" id="cycleAdd">+ Tambah aturan</button><label class="cycleCheck"><input type="checkbox" id="cycleRepeat"> Ulangi setelah siklus selesai</label></div>
+<div id="cycleRules"></div>
+<div class="actions"><button type="button" class="primary" id="cycleRun">Terapkan siklus &amp; ulangi replay</button><button type="button" id="cycleExport">Unduh EA .mq5</button><button type="button" id="cycleSave">Unduh aturan JSON</button><label class="btn file">Impor aturan JSON<input type="file" id="cycleLoad" accept=".json,application/json"></label></div>
+<p id="cycleNotice" role="status">Belum ada aturan. Muat contoh untuk mulai.</p>
+<small>Contoh: BUY pertama mendapat TP 300 poin. Turun 100 poin dari puncak profit mengaktifkan trailing 50 poin; turun 100 poin dari harga entry saat trailing belum aktif memasang Buy Stop 400 poin di atas Ask. Penutupan BUY pertama mengakhiri siklus dan membersihkan order sisanya. Semua angka dan aturan dapat diubah.</small>
+</section>
 <div class="columns">
-<section class="card"><h2>Aturan jika–maka</h2><p>Pakai candle tertutup. Satu posisi atau pending aktif per aturan.</p>
+<section class="card"><h2>Aturan jika–maka sederhana</h2><p>Pakai candle tertutup. Satu posisi atau pending aktif per aturan.</p>
 <form id="rulesForm"><div id="ruleInputs" class="inputs"></div><div class="actions"><button class="primary">Tambah aturan</button><button type="button" id="example">Contoh: tren naik → Buy + trailing</button></div></form>
 <div class="actions"><button type="button" id="auto" aria-pressed="false">Aktifkan aturan otomatis</button></div><ul id="rules" class="ruleList"></ul></section>
 <section class="card"><h2>Order manual</h2><p>BUY terisi di Ask dan SELL di Bid. SL/TP memakai harga penutupan yang sesuai arah posisi.</p>
@@ -26,7 +35,7 @@
 <section class="card setup"><details><summary>Data replay &amp; pengaturan simbol</summary><p>Data contoh bukan harga pasar. Impor CSV/TSV berkolom <code>time,bid,ask</code> atau format tick MT5 <code>&lt;DATE&gt; &lt;TIME&gt; &lt;BID&gt; &lt;ASK&gt;</code>. Zona waktu tanpa offset dipertahankan sebagai jam yang tertulis. Maks.: 200.000 tick / 24 MB.</p>
 <div class="actions"><label class="file btn">Pilih CSV / TSV<input type="file" id="upload" accept=".csv,.tsv,.txt,text/plain,text/csv"></label><button type="button" id="demo">Kembali ke data contoh</button></div>
 <form id="settingsForm"><div id="settings" class="inputs"></div><button class="primary">Terapkan dan ulangi replay</button></form></details></section>
-<footer>Simulator lokal, bukan MT5. Harga asli hanya dari file yang kamu impor; model tidak meniru margin, swap, konversi mata uang, atau antrean broker. P/L memakai ukuran kontrak dan mata uang kuotasi. Aturan simulator tidak otomatis menjadi kode EA.</footer>
+<footer>Simulator lokal, bukan MT5. Harga asli hanya dari file yang kamu impor; model tidak meniru margin, swap, konversi mata uang, atau antrean broker. P/L memakai ukuran kontrak dan mata uang kuotasi. Tombol .mq5 mengekspor aturan siklus saja untuk Strategy Tester akun hedging. Hasil browser dan MT5 bisa berbeda.</footer>
 </main>
 <dialog id="edit"><form id="editForm"><h2>Ubah proteksi posisi</h2><div id="editFields" class="inputs"></div><div class="actions"><button class="primary">Simpan perubahan</button><button type="button" id="dismiss">Batal</button></div><p id="editError" role="status"></p></form></dialog>
 </body></html>

@@ -23,3 +23,11 @@ Alternatif untuk pengembangan: buka `dist/index.html` dengan berkas sefoldernya.
 ## Pengujian
 Generator diperiksa dengan tiga preset dan perubahan konfigurasi. File EA belum dikompilasi di MetaEditor dan belum dibacktest.
 Kode hasil ekspor hanya berjalan di MT5 Strategy Tester. Compile dari MetaEditor, lalu uji dengan **Every tick based on real ticks**.
+
+### Rancang siklus EA dari aturan Jika–Maka
+
+Di simulator, buka **Rancang siklus EA**. Muat contoh atau pilih kondisi dan tindakan per baris, kemudian pilih **Terapkan siklus & ulangi replay**. Putar replay dan periksa urutan tindakan di Journal. Aturan diproses dari atas ke bawah dan bisa berhasil sekali per siklus. Aturan tren diperiksa setiap candle tertutup setelah EMA siap; kondisi layer diperiksa per tick. Atur kapan posisi atau order layer berikutnya muncul, pasang TP/SL dari entry, aktifkan trailing saat harga mundur dari puncak atau melawan entry, dan pilih kondisi akhir. Akhiri siklus hanya menutup posisi dan membatalkan order milik siklus tersebut. Gunakan tombol **Ulangi setelah siklus selesai** untuk mencari sinyal lagi pada candle berikutnya.
+
+Browser menyimpan draf di perangkat. Gunakan JSON untuk memindahkan aturan ke perangkat lain. **Unduh EA .mq5** mengekspor aturan siklus (tidak termasuk aturan sederhana dan order manual) serta timeframe/EMA yang telah diterapkan. File dibatasi ke MT5 Strategy Tester akun hedging; kompilasi dan pengujian native belum diverifikasi. Browser memakai Bid historis untuk candlestick, sementara MT5 memakai seri chart simbol broker; eksekusi, batas broker, likuiditas, dan spread bisa berbeda. SL/TP yang dipasang setelah fill tidak menjamin proteksi pada harga yang diminta.
+
+Uji mesin replay: `node test-replay.cjs && node test-cycle.cjs`.

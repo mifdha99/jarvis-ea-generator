@@ -23,11 +23,13 @@ const raw=o=>Object.fromEntries(Object.entries(o).map(([k,c])=>[k,c.value]));
 const at=t=>new Date(t).toISOString().slice(0,19).replace("T"," "), hm=t=>at(t).slice(11,16);
 const money=x=>(x<0?"−":"")+Math.abs(x).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2});
 let settings=config(raw(cfg)),src="demo",fileName="",data=demo(settings.point),sim,run=false,rules=[],rid=0,auto=false,view="positions",editing=null;
+let applied=null;
+const J=JarvisCycle, saveKey="jarvis-cycle-v1";
 const canvas=$("chart"),cx=canvas.getContext("2d"), digits=()=>Math.min(10,Math.max(2,Math.ceil(-Math.log10(settings.point))+1));
 const fmt=v=>Number(v).toFixed(digits()).replace(/(\.\d+?)0+$/,"$1");
 function status(value,error=false){$("notice").textContent=value;$("notice").className=error?"err":"";}
 function start(msg){
-  run=false;sim=new Simulator(data,settings);sim.auto=auto;sim.rules=rules;sim.step();render();
+  run=false;sim=new Simulator(data,settings);sim.auto=auto;sim.rules=rules;sim.cycle=applied?new J.Cycle(applied.data,applied.repeat):null;sim.step();render();
   status(msg??"Replay siap. Klik Putar atau 1 tick.");
 }
 function toggleFields(){
@@ -146,6 +148,7 @@ function chart(){
  }
 }
 function render(){
+ const cyc=sim.cycle;$("cycleStatus").textContent=cyc?(cyc.phase==="done"?"Siklus selesai":cyc.phase==="running"?"Siklus "+cyc.count+" berjalan":"Menunggu sinyal"):"Belum aktif";
  const q=sim.q;const tf=settings.tf===60?"H1":"M"+settings.tf;
  $("source").textContent=src==="demo"?"DATA CONTOH · BUKAN MARKET ASLI":"REPLAY DARI FILE · BID / ASK";
  $("market").textContent=(src==="demo"?"Pasar contoh":fileName)+" · "+tf;
@@ -169,5 +172,79 @@ setInterval(()=>{
  render();
 },100);
 new ResizeObserver(()=>chart()).observe(canvas);
+const list=$("cycleRules"), local=()=>{try{return JSON.parse(localStorage.getItem(saveKey));}catch{return null;}};
+const restored=local();
+let draft=[];
+try{if(Array.isArray(restored?.data)&&restored.data.length<=24)draft=restored.data.filter(r=>r&&Object.hasOwn(J.conditions,r.when)&&Object.hasOwn(J.actions,r.action)).map(r=>({...J.sample()[0],...r}));}catch{}
+$("cycleRepeat").checked=!!restored?.repeat;
+const cycleNote=(txt,err=false)=>{$("cycleNotice").textContent=txt;$("cycleNotice").className=err?"err":"";};
+const copy=()=>({data:draft,repeat:$("cycleRepeat").checked});
+function persist(){try{localStorage.setItem(saveKey,JSON.stringify(copy()));}catch{}}
+function cycleInput(parent,title,value,opts,change){
+ const l=el("label",null,parent);el("span",title,l);
+ const c=el(opts?"select":"input",null,l);
+ if(opts)for(const [k,v] of Object.entries(opts))el("option",v,c).value=k;
+ else{c.type="number";c.min="0";c.step="any";c.inputMode="decimal";}
+ c.value=value;
+ c.onchange=()=>{change(opts?c.value:+c.value);persist();cycleNote("Perubahan tersimpan di browser. Terapkan untuk menguji versi terbaru.");};
+ return c;
+}
+function drawCycle(){
+ list.replaceChildren();
+ const layers=Object.fromEntries(Array.from({length:8},(_,i)=>[i+1,"Layer "+(i+1)]));
+ for(const [i,r] of draft.entries()){
+  const box=el("div",null,list);box.className="cycleRule";
+  const header=el("div",null,box);header.className="row";
+  el("strong","Aturan "+(i+1),header);const buttons=el("div",null,header);buttons.className="actions";
+  const move=j=>{[draft[i],draft[j]]=[draft[j],draft[i]];persist();drawCycle();};
+  button(buttons,"Naik",()=>move(i-1)).disabled=i===0;
+  button(buttons,"Turun",()=>move(i+1)).disabled=i===draft.length-1;
+  button(buttons,"Hapus",()=>{draft.splice(i,1);persist();drawCycle();});
+  const fields=el("div",null,box);fields.className="inputs";
+  const field=(k,label,opts,refresh=false)=>cycleInput(fields,label,r[k],opts,v=>{r[k]=v;if(k==="when"&&!["peak","adverse"].includes(v))r.gate="any";if(refresh)drawCycle();});
+  field("when","Jika",J.conditions,true);
+  const trend=["up","down"].includes(r.when), price=["peak","adverse"].includes(r.when);
+  if(!trend)field("source","Cek layer",layers);
+  if(price){field("trigger","Pemicu (poin)");field("gate","Syarat trailing pada layer sumber",{any:"Bebas",off:"Belum aktif",on:"Sudah aktif"});}
+  field("action","Maka",J.actions,true);
+  if(r.action!=="finish"){
+   field("dest","Terapkan ke",layers);
+   if(J.orders.includes(r.action))field("lot","Lot");
+   if(!isMarket(r.action))field("distance",(J.orders.includes(r.action)?"Jarak pending dari Bid/Ask":r.action==="trail"?"Jarak trailing":"Jarak dari entry")+" (poin)");
+  }
+ }
+ if(!draft.length)el("p","Belum ada aturan. Pilih contoh atau tambah aturan sendiri.",list).className="empty";
+}
+function download(name,body,type){
+ const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$("cycleAdd").onclick=()=>{if(draft.length>=24){cycleNote("Maksimal 24 aturan.",true);return;}draft.push({...J.sample()[0]});persist();drawCycle();};
+$("cycleExample").onclick=()=>{
+ if(draft.length&&!window.confirm("Ganti aturan yang sedang diedit dengan contoh?"))return;
+ draft=J.sample();persist();drawCycle();cycleNote("Contoh dimuat. Klik Terapkan, pilih 100×, lalu Putar.");
+};
+$("cycleRepeat").onchange=persist;
+$("cycleRun").onclick=()=>{
+ try{applied={data:J.validate(draft),repeat:$("cycleRepeat").checked};persist();
+ auto=false;ruleDisplay();start("Siklus aktif. Pilih 100× dan klik Putar.");
+ cycleNote("Siklus diterapkan. Tekan Putar di chart dan lihat keputusan di Journal.");
+ }catch(e){cycleNote(e.message,true);}
+};
+$("cycleExport").onclick=()=>{try{
+ download("JARVIS_Jika_Maka_Tester.mq5",JarvisExport.generate(draft,settings,$("cycleRepeat").checked),"text/plain;charset=utf-8");
+ cycleNote("File .mq5 dibuat dari aturan yang tampil. Kompilasi dan jalankan di MT5 Strategy Tester (hedging).");
+ }catch(e){cycleNote(e.message,true);}};
+$("cycleSave").onclick=()=>{try{
+ const verified=J.validate(draft);download("jarvis-aturan-siklus.json",JSON.stringify({version:1,data:verified,repeat:$("cycleRepeat").checked},null,2),"application/json");
+ cycleNote("Aturan disimpan ke file JSON.");
+ }catch(e){cycleNote(e.message,true);}};
+$("cycleLoad").onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{if(f.size>200000)throw Error("File aturan terlalu besar.");const obj=JSON.parse(await f.text());
+ if(obj.version!==1)throw Error("Versi file aturan tidak dikenal.");
+ const verified=J.validate(obj.data);draft=verified;$("cycleRepeat").checked=!!obj.repeat;persist();drawCycle();cycleNote("Aturan dimuat. Klik Terapkan untuk menguji.");
+ }catch(err){cycleNote(err.message,true);}finally{e.target.value="";}
+};
+drawCycle();if(draft.length)cycleNote("Aturan tersimpan dimuat. Klik Terapkan untuk menguji.");
 ruleDisplay();start();
 })();

@@ -1,0 +1,35 @@
+const assert=require("node:assert/strict"), J=require("./sim-engine.js"), C=require("./sim-cycle.js"), X=require("./sim-export.js");
+const fixture=values=>{
+ const p=[95,96,98,100,...values];
+ const sim=new J.Simulator(p.map((bid,i)=>({t:60000*i,bid,ask:bid+1})),{point:1,tf:1,fast:2,slow:3});
+ return sim;
+};
+const rules=C.sample().map(r=>({...r}));
+rules[1].distance=300;rules[2].trigger=10;rules[2].distance=4;
+rules[3].trigger=10;rules[3].distance=40;
+rules[4].distance=20;
+const setup=(seq,rs=rules,repeat=false)=>{const sm=fixture(seq);sm.cycle=new C.Cycle(rs,repeat);return sm;};
+const advance=(s,n)=>{for(let i=0;i<n;i++)assert(s.step());};
+let s=setup([113,103,99]);
+advance(s,4);
+assert.equal(s.pos[0].entry,101);assert.equal(s.pos[0].target,401);
+advance(s,2);assert.equal(s.pos[0].stop,99);assert.equal(s.pos[0].trail,4);
+advance(s,1);assert.equal(s.closed[0].reason,"SL");assert.equal(s.cycle.phase,"done");
+s=setup([90,136,159,401]);
+advance(s,5);assert.equal(s.pending[0].price,131);
+advance(s,1);assert.equal(s.pos[1].target,157);
+advance(s,1);assert.equal(s.closed[0].reason,"TP");
+advance(s,1);assert.equal(s.cycle.phase,"done");assert.equal(s.closed.length,2);assert.equal(s.pending.length,0);
+s=setup([90,95,96],rules.map(r=>r.action==="setTP"&&r.dest===1?{...r,distance:9}:r));
+advance(s,5);
+assert.equal(s.pending.length,1);s.close(s.pos[0].id);advance(s,1);
+assert.equal(s.pending.length,0);assert.equal(s.cycle.phase,"done");
+s=setup([104,110,112,116,120],rules.map(r=>r.action==="setTP"&&r.dest===1?{...r,distance:2}:r),true);
+while(s.step()){}assert(s.cycle.count>1);
+const source=X.generate(rules,{tf:5},true);
+assert.match(source,/\{4,1,2,2,0\.01000000,40,10,1\}/);
+assert.match(source,/MQLInfoInteger\(MQL_TESTER\)/);assert.match(source,/input bool UlangiSiklus=true/);
+assert.throws(()=>C.validate([{...rules[0],action:"buyStop",distance:0}]));
+s=new J.Simulator(J.demo(),{tf:5});s.cycle=new C.Cycle(C.sample());while(s.step()){}
+assert(s.closed.length>0);assert.equal(s.cycle.phase,"done");console.log(s.events.slice(0,10));
+console.log("Lulus: TP setelah fill, retrace → trailing, adverse → Buy Stop, TP layer kedua, bersihkan pending, ulang siklus, dan generator.");

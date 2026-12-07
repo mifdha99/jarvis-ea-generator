@@ -52,7 +52,7 @@ function demo(point=0.01) {
 }
 class Simulator {
   constructor(ticks,settings){
-    this.data=ticks;this.cfg=config(settings);this.pos=[];this.pending=[];this.closed=[];this.events=[];this.bars=[];this.i=-1;this.next=1;this.balance=this.cfg.balance;
+    this.data=ticks;this.cfg=config(settings);this.pos=[];this.pending=[];this.closed=[];this.closedById=new Map();this.events=[];this.bars=[];this.i=-1;this.next=1;this.balance=this.cfg.balance;
     this.peak=this.balance;this.drawdown=0;this.emaFast=null;this.emaSlow=null;this.trend="wait";this.auto=false;this.rules=[];this.active=null;
   }
   get q(){return this.data[this.i];}
@@ -105,7 +105,7 @@ class Simulator {
     const [p]=this.pos.splice(at,1);
     const exit=this.quote(p.buy,false)+(reason==="TP"?0:(p.buy?-1:1)*this.cfg.slip*this.cfg.point);
     const profit=this.pnl(p,exit);this.balance+=profit;
-    this.closed.push({...p,exit,profit,reason,end:this.q.t});this.stamp("#"+id+" ditutup: "+reason);this.measure();
+    const record={...p,exit,profit,reason,end:this.q.t};this.closed.push(record);this.closedById.set(id,record);this.stamp("#"+id+" ditutup: "+reason);this.measure();
   }
   pendingHit(p){
     const q=this.quote(p.buy,true);
@@ -135,7 +135,7 @@ class Simulator {
       const x=this.quote(p.buy,false),sign=p.buy?1:-1;
       if(p.stop!==null&&(x-p.stop)*sign<=1e-10){this.close(p.id,"SL");continue;}
       if(p.target!==null&&(x-p.target)*sign>=-1e-10){this.close(p.id,"TP");continue;}
-      if(p.trail>0&&(x-p.entry)*sign+1e-10>=p.start*this.cfg.point){
+      if(p.trail>0&&(p.forceTrail||(x-p.entry)*sign+1e-10>=p.start*this.cfg.point)){
         const proposed=this.snap(x-sign*p.trail*this.cfg.point);
         if(proposed>0&&(x-proposed)*sign>1e-10&&(x-proposed)*sign+1e-10>=this.cfg.minGap*this.cfg.point&&(p.stop===null||(proposed-p.stop)*sign>1e-10))p.stop=proposed;
       }
@@ -153,6 +153,7 @@ class Simulator {
         catch(e){this.stamp("Aturan "+r.id+": "+e.message);}
       }
     }
+    if(this.cycle)this.cycle.tick(this,!!isNew);
     this.measure();return true;
   }
 }
