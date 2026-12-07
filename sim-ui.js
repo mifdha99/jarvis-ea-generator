@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-const {Simulator,parseCSV,demo,config,presets,choices,isMarket}=JarvisReplay;
+const {Simulator,parseCSV,demo,config,presets,isMarket}=JarvisReplay;
 const $=id=>document.getElementById(id);
 const el=(tag,txt,parent)=>{const a=document.createElement(tag);if(txt!==null&&txt!==undefined)a.textContent=txt;if(parent)parent.appendChild(a);return a;};
 const N=(k,l,v,min=0)=>[k,l,v,min];
@@ -14,52 +14,20 @@ function mount(container,fields){
     c.value=v;out[key]=c;
   });return out;
 }
-const common=[N("lot","Lot",.01,.001),N("sl","SL (poin; 0 mati)",120),N("tp","TP (poin; 0 mati)",200),N("trail","Trailing (poin; 0 mati)",0),N("start","Aktif trailing pada profit (poin)",75)];
-const m=mount("manualInputs",[S("type","Jenis order","buy",presets),N("price","Harga pending",0),...common]);
-const r=mount("ruleInputs",[S("when","Jika…","up",choices),S("type","Maka…","buy",presets),N("offset","Jarak pending (poin)",80,1),...common]);
 const cfg=mount("settings",[N("balance","Saldo awal",1000,.01),N("point","Nilai 1 poin",.01,.0000000001),N("contract","Ukuran kontrak per lot",1,.0000001),N("fee","Komisi pulang-pergi per lot",0),N("slip","Slippage (poin)",0),N("minGap","Jarak minimum (poin)",0),S("tf","Timeframe chart & aturan",5,{1:"M1",5:"M5",15:"M15",30:"M30",60:"H1"}),N("fast","EMA cepat",9,2),N("slow","EMA lambat",21,3)]);
-const edits=mount("editFields",[N("stop","Harga SL (0 hapus)",0),N("target","Harga TP (0 hapus)",0),N("trail","Jarak trailing (poin)",0),N("start","Mulai trailing (poin)",0)]);
 const raw=o=>Object.fromEntries(Object.entries(o).map(([k,c])=>[k,c.value]));
 const at=t=>new Date(t).toISOString().slice(0,19).replace("T"," "), hm=t=>at(t).slice(11,16);
 const money=x=>(x<0?"−":"")+Math.abs(x).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2});
-let settings=config(raw(cfg)),src="demo",fileName="",data=demo(settings.point),sim,run=false,rules=[],rid=0,auto=false,view="positions",editing=null;
+let settings=config(raw(cfg)),src="demo",fileName="",data=demo(settings.point),sim,run=false,view="positions";
 let applied=null;
 const J=JarvisCycle, saveKey="jarvis-cycle-v1";
 const canvas=$("chart"),cx=canvas.getContext("2d"), digits=()=>Math.min(10,Math.max(2,Math.ceil(-Math.log10(settings.point))+1));
 const fmt=v=>Number(v).toFixed(digits()).replace(/(\.\d+?)0+$/,"$1");
 function status(value,error=false){$("notice").textContent=value;$("notice").className=error?"err":"";}
 function start(msg){
-  run=false;sim=new Simulator(data,settings);sim.auto=auto;sim.rules=rules;sim.cycle=applied?new J.Cycle(applied.data,applied.repeat):null;sim.step();render();
+  run=false;sim=new Simulator(data,settings);sim.cycle=applied?new J.Cycle(applied.data,applied.repeat):null;sim.step();render();
   status(msg??"Replay siap. Klik Putar atau 1 tick.");
 }
-function toggleFields(){
-  m.price.parentElement.hidden=isMarket(m.type.value);m.price.disabled=isMarket(m.type.value);
-  r.offset.parentElement.hidden=isMarket(r.type.value);r.offset.disabled=isMarket(r.type.value);
-  for(const a of [m,r]){const on=Number(a.trail.value)>0;a.start.parentElement.hidden=!on;a.start.disabled=!on;}
-}
-$("manualForm").addEventListener("input",toggleFields);$("rulesForm").addEventListener("input",toggleFields);toggleFields();
-function ruleDisplay(){
-  const node=$("rules");node.replaceChildren();
-  for(const a of rules){
-    const li=el("li",null,node);
-    el("div","Jika "+choices[a.when]+" → "+presets[a.type]+" "+a.lot+" lot"+(!isMarket(a.type)?" @ "+a.offset+" poin":"")+" · SL "+a.sl+" · TP "+a.tp+" · trailing "+a.trail+" poin",li);
-    button(li,a.enabled?"Nonaktifkan":"Aktifkan",()=>{a.enabled=!a.enabled;ruleDisplay();});
-    button(li,"Hapus",()=>{rules.splice(rules.indexOf(a),1);ruleDisplay();});
-  }
-  if(!rules.length) {const n=el("li","Belum ada aturan. Coba tombol contoh.",node);n.className="empty";}
-  $("auto").setAttribute("aria-pressed",String(auto));$("auto").textContent=auto?"Matikan aturan otomatis":"Aktifkan aturan otomatis";
-}
-function addRule(values){
-  if(rules.length>=12)throw Error("Maksimal 12 aturan.");
-  const {when,offset}=values;
-  if(!Object.hasOwn(choices,when)||(!isMarket(values.type)&&(!(Number(offset)>0)||!Number.isFinite(Number(offset)))))throw Error("Pilih kondisi dan isi jarak pending positif.");
-  const checked=sim.validate({...values,price:1});
-  rules.push({...checked,id:++rid,enabled:true,when,offset:Number(offset)});ruleDisplay();
-}
-$("rulesForm").addEventListener("submit",e=>{e.preventDefault();try{addRule(raw(r));status("Aturan ditambah."+(auto?" Putar replay untuk mengujinya.":" Aktifkan aturan otomatis untuk mengujinya."));}catch(e){status(e.message,true);}});
-$("example").onclick=()=>{try{addRule({when:"up",type:"buy",lot:.01,sl:120,tp:200,trail:65,start:75,offset:80});status("Contoh ditambah: Buy saat tren naik, trailing 65 poin setelah profit 75 poin.");}catch(e){status(e.message,true);}};
-$("auto").onclick=()=>{if(!auto&&!rules.length){status("Tambahkan aturan dulu.",true);return;}auto=!auto;sim.auto=auto;ruleDisplay();status(auto?"Aturan otomatis aktif pada candle tertutup.":"Aturan otomatis dimatikan.");};
-$("manualForm").addEventListener("submit",e=>{e.preventDefault();try{const id=sim.submit(raw(m));status("Order virtual #"+id+" diterima.");render();}catch(e){status(e.message,true);}});
 $("settingsForm").addEventListener("submit",e=>{e.preventDefault();try{settings=config(raw(cfg));if(src==="demo")data=demo(settings.point);start("Pengaturan diterapkan. Replay, posisi, dan riwayat diulang.");}catch(e){status(e.message,true);}});
 $("upload").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f)return;run=false;
@@ -75,27 +43,18 @@ $("play").onclick=()=>{if(sim.i>=data.length-1){status("Data habis. Klik Ulangi 
 $("step").onclick=()=>{run=false;if(!sim.step())status("Data habis. Klik Ulangi replay.");render();};
 $("candle").onclick=()=>{run=false;const t=sim.active.t;while(sim.step()&&sim.active.t===t){}render();};
 $("zoom").onchange=()=>chart();
-$("closeall").onclick=()=>{for(const p of [...sim.pos])sim.close(p.id,"Tutup semua");status("Posisi ditutup. Order pending tetap aktif.");render();};
-$("dismiss").onclick=()=>$("edit").close();
-$("editForm").addEventListener("submit",e=>{
-  e.preventDefault();try{const v=raw(edits);sim.edit(editing,+v.stop,+v.target,+v.trail,+v.start);$("edit").close();render();}catch(e){$("editError").textContent=e.message;}
-});
-function edit(p){
-  run=false;render();editing=p.id;$("editError").textContent="";
-  for(const [k,c] of Object.entries(edits))c.value=p[k]??0;$("edit").showModal();
-}
 function button(parent,label,fn){const b=el("button",label,parent);b.type="button";b.onclick=fn;return b;}
 function ledger(){
  const l=$("ledger");l.replaceChildren();
  const sets={
-  positions:[["#","Arah","Lot","Entry","SL","TP","Floating net","Aksi"],sim.pos.map(p=>[p.id,presets[p.type],p.lot,fmt(p.entry),p.stop?fmt(p.stop):"–",p.target?fmt(p.target):"–",money(sim.pnl(p,sim.quote(p.buy,false))),td=>{button(td,"Ubah",()=>edit(p));button(td,"Tutup",()=>{sim.close(p.id);render();});}])],
-  pending:[["#","Jenis","Lot","Harga","SL/TP (poin)","Aksi"],sim.pending.map(p=>[p.id,presets[p.type],p.lot,fmt(p.price),p.sl+" / "+p.tp,td=>button(td,"Batalkan",()=>{sim.cancel(p.id);render();})])],
+  positions:[["#","Arah","Lot","Entry","SL","TP","Floating net"],sim.pos.map(p=>[p.id,presets[p.type],p.lot,fmt(p.entry),p.stop?fmt(p.stop):"–",p.target?fmt(p.target):"–",money(sim.pnl(p,sim.quote(p.buy,false)))])],
+  pending:[["#","Jenis","Lot","Harga","SL/TP (poin)"],sim.pending.map(p=>[p.id,presets[p.type],p.lot,fmt(p.price),p.sl+" / "+p.tp])],
   history:[["#","Arah","Lot","Entry","Keluar","Jam keluar","P/L net","Alasan"],sim.closed.slice(-150).reverse().map(p=>[p.id,presets[p.type],p.lot,fmt(p.entry),fmt(p.exit),at(p.end),money(p.profit),p.reason])],
   journal:[["Waktu","Peristiwa"],sim.events.slice(-100).reverse().map(p=>[at(p.t),p.text])]
  };
  const [head,rows]=sets[view];if(!rows.length){el("p","Belum ada catatan.",l).className="empty";return;}
  const tab=el("table",null,l), tr=el("tr",null,el("thead",null,tab));head.forEach(x=>el("th",x,tr));
- const body=el("tbody",null,tab);for(const row of rows){const tr=el("tr",null,body);for(const x of row){if(typeof x==="function")x(el("td",null,tr));else el("td",x,tr);}}
+ const body=el("tbody",null,tab);for(const row of rows){const tr=el("tr",null,body);for(const x of row)el("td",x,tr);}
 }
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll("[data-view]").forEach(a=>a.setAttribute("aria-pressed",String(a===b)));ledger();});
 $("csv").onclick=()=>{
@@ -226,7 +185,7 @@ $("cycleExample").onclick=()=>{
 $("cycleRepeat").onchange=persist;
 $("cycleRun").onclick=()=>{
  try{applied={data:J.validate(draft),repeat:$("cycleRepeat").checked};persist();
- auto=false;ruleDisplay();start("Siklus aktif. Pilih 100× dan klik Putar.");
+ start("Siklus aktif. Pilih 100× dan klik Putar.");
  cycleNote("Siklus diterapkan. Tekan Putar di chart dan lihat keputusan di Journal.");
  }catch(e){cycleNote(e.message,true);}
 };
@@ -246,5 +205,5 @@ $("cycleLoad").onchange=async e=>{
  }catch(err){cycleNote(err.message,true);}finally{e.target.value="";}
 };
 drawCycle();if(draft.length)cycleNote("Aturan tersimpan dimuat. Klik Terapkan untuk menguji.");
-ruleDisplay();start();
+start();
 })();
