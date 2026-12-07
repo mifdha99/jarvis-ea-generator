@@ -16,7 +16,7 @@ function validate(data) {
  if(!Array.isArray(data)||!data.length||data.length>24)throw Error("Isi 1–24 aturan dalam satu siklus.");
  const whole=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
  const rs=data.map((r,i)=>{
-  const v={when:r.when,action:r.action,source:+r.source,dest:+r.dest,lot:+(r.lot??.01),distance:+r.distance,trigger:+r.trigger,gate:r.gate||"any"};
+  const v={when:r.when,action:r.action,source:+r.source,dest:+r.dest,lot:+(r.lot??.01),distance:+r.distance,trigger:+r.trigger,gate:r.gate||"any",...(r.parent?{parent:+r.parent}:{})};
   if(!Object.hasOwn(conditions,v.when)||!Object.hasOwn(actions,v.action)||!whole(v.source,1,8)||!whole(v.dest,1,8)
    ||!(v.lot>0&&v.lot<=100)||!whole(v.distance,0,100000000)||!whole(v.trigger,0,100000000)||!["any","off","on"].includes(v.gate)
    ||((!orders.includes(v.action)&&v.action!=="finish"||orders.includes(v.action)&&!isMarket(v.action))&&!v.distance)
@@ -25,6 +25,11 @@ function validate(data) {
   return v;
  });
  if(!rs.some(r=>["up","down","start"].includes(r.when)&&orders.includes(r.action)))throw Error("Tambahkan aturan mulai atau tren yang membuka order pertama.");
+ for(const [i,r] of rs.entries())if(r.parent){
+  const p=rs[r.parent-1];
+  if(!whole(r.parent,1,i)||!p||!orders.includes(p.action)||p.dest!==r.source||["start","up","down"].includes(r.when))
+   throw Error("Aturan "+(i+1)+": kabel tidak mengarah ke order sumber yang valid.");
+ }
  const writers=new Set(rs.filter(r=>orders.includes(r.action)).map(r=>r.dest));
  if(rs.some(r=>(!["up","down","start"].includes(r.when)&&!writers.has(r.source))||(!orders.includes(r.action)&&r.action!=="finish"&&!writers.has(r.dest))))
    throw Error("Ada layer yang dirujuk tetapi tidak memiliki aturan pembuka.");
@@ -46,6 +51,7 @@ class Cycle {
   for(const [i,r] of this.rules.entries()){
    if(this.fired.has(i))continue;
    const k=this.slots[r.source],p=active(k), to=this.slots[r.dest], dest=active(to);
+   if(r.parent&&k?.rule!==r.parent)continue;
    const gain=p?(s.quote(p.buy,false)-p.entry)*(p.buy?1:-1)/pts:0;
    if(r.gate!=="any"&&(!p||(r.gate==="on")!==(p.trail>0)))continue;
    const condition=r.when==="up"||r.when==="down"?newBar&&s.trend===r.when:
@@ -57,7 +63,7 @@ class Cycle {
      if(to)continue;
      const buy=isBuy(r.action), dir=buy===r.action.endsWith("Stop")?1:-1;
      const id=s.submit({type:r.action,lot:r.lot,price:s.quote(buy,true)+dir*r.distance*pts,sl:0,tp:0,trail:0,start:0});
-     this.slots[r.dest]={id,high:0,exit:null};
+     this.slots[r.dest]={id,rule:i+1,high:0,exit:null};
      if(this.phase==="waiting"){this.phase="running";this.count++;s.stamp("Siklus "+this.count+" dimulai");}
     }else if(r.action==="finish"){
      if(this.phase!=="running")continue;
@@ -66,7 +72,9 @@ class Cycle {
     }else{
      if(!dest)continue;
      const sign=dest.buy?1:-1;
-     const stop=r.action==="setSL"?dest.entry-sign*r.distance*pts:dest.stop??0;
+     const requestedSL=dest.entry-sign*r.distance*pts;
+     const preserve=r.action==="setSL"&&dest.trail>0&&dest.stop!==null&&(requestedSL-dest.stop)*sign<=0;
+     const stop=r.action==="setSL"&&!preserve?requestedSL:dest.stop??0;
      const tp=r.action==="setTP"?dest.entry+sign*r.distance*pts:dest.target??0;
      if(r.action==="trail"){
       const px=s.quote(dest.buy,false), proposal=s.snap(px-sign*r.distance*pts);

@@ -44,7 +44,7 @@ $("builtIn").disabled=!bundled;
 $("builtIn").onclick=()=>{if(!bundled)return;src="builtin";fileName="";data=historical();start("XAUUSD historis siap, 60 menit Bid/Ask. Tidak ada koneksi live.");};
 $("demo").onclick=()=>{src="demo";fileName="";data=demo(settings.point);start("Data contoh aktif. Ini bukan harga historis.");};
 $("reset").onclick=()=>start("Replay diulang. Aturan tetap; posisi dan riwayat dikosongkan.");
-$("play").onclick=()=>{if(sim.i>=data.length-1){status("Data habis. Klik Ulangi replay.");return;}if(!run&&liveFlow()?.mode==="stopped"){status("Alur sudah dihentikan. Pilih Ulangi replay atau terapkan ulang kode.");return;}run=!run;clock=null;render();};
+$("play").onclick=()=>{if(sim.i>=data.length-1){status("Data habis. Klik Ulangi replay.");return;}if(!run&&liveFlow()?.mode==="stopped"){status("Alur sudah dihentikan. Pilih Ulangi replay atau terapkan ulang siklus.");return;}run=!run;clock=null;render();};
 $("step").onclick=()=>{run=false;if(!sim.step()){liveFlow()?.end();status("Data habis. Klik Ulangi replay.");}else afterReplayTick();render();};
 $("candle").onclick=()=>{run=false;const t=sim.active.t;while(sim.step()){if(afterReplayTick()||sim.active.t!==t)break;}render();};
 $("zoom").onchange=()=>chart();
@@ -487,8 +487,8 @@ $("planBuilder").onclick=()=>{
 $("planClear").onclick=()=>{plan=null;chartRound=null;closeSheet();render();};
 $("stop").onclick=()=>{run=false;closeSheet();stopClose();liveFlow()?.stop();status("Simulasi dihentikan. Posisi ditutup dan pending virtual dibatalkan.");render();};
 
-const F=JarvisFlow, flowCode=$("flowCode"), flowKey="jarvis-code-v1";
-let checkedFlow=null;
+const F=JarvisFlow, flowKey="jarvis-visual-wire-v1";
+let ruleEdit=null;
 function liveFlow(){return sim?.cycle instanceof F.Flow?sim.cycle:null;}
 function flowNotice(t,err=false){$("flowNotice").textContent=t;$("flowNotice").className=err?"err":"";}
 function showView(id){
@@ -498,7 +498,7 @@ function showView(id){
   $(k).setAttribute("aria-selected",String(on));$(k).tabIndex=on?0:-1;
  }
  if(!code){$("chartWorkspace").scrollIntoView({block:"start"});chart();}
- else $("flowWorkspace").scrollIntoView({block:"start"});
+ else {$("flowWorkspace").scrollIntoView({block:"start"});planWires();}
  paintFlow();
 }
 $("chartTab").onclick=()=>showView("chart");$("flowTab").onclick=()=>showView("flow");$("chartFlow").onclick=()=>showView("flow");
@@ -508,17 +508,151 @@ for(const id of ["chartTab","flowTab"])$(id).addEventListener("keydown",e=>{
  const to=e.key==="Home"?"chart":e.key==="End"?"flow":id==="flowTab"?"chart":"flow";
  showView(to);$(to==="chart"?"chartTab":"flowTab").focus();
 });
-try{flowCode.value=localStorage.getItem(flowKey)??"";}catch{}
-function saveFlow(){
- checkedFlow=null;$("flowSummary").replaceChildren();
- try{localStorage.setItem(flowKey,flowCode.value);}catch{}
- const f=liveFlow();flowNotice(f?"Draf diubah. Ekspor tetap memakai versi di chart sampai draf baru diterapkan.":"Klik Periksa kode untuk memvalidasi.");
- paintFlow();
+const W=JarvisWire, {initial:initialConditions,price:priceConditions,root:wireRoot}=W;
+let graph=W.empty(), selectedWire=null, wirePointer=null, flowFrame=0;
+try{
+ const saved=localStorage.getItem(flowKey);
+ if(saved){graph=JSON.parse(saved);W.layers(graph);}
+ else {const old=localStorage.getItem("jarvis-code-v1");if(old)graph=W.importRules(F.compile(old));}
+}catch{graph=W.empty();}
+const allLayers=Object.fromEntries(Array.from({length:8},(_,i)=>[i+1,"Layer "+(i+1)]));
+const actionHints={
+ buy:"Buy masuk pada Ask.",sell:"Sell masuk pada Bid.",
+ buyStop:"Di atas Ask; aktif jika Ask menyentuh atau melewati level.",
+ sellStop:"Di bawah Bid; aktif jika Bid menyentuh atau melewati level.",
+ buyLimit:"Di bawah Ask.",sellLimit:"Di atas Bid.",
+ setTP:"Target dihitung dari harga entry order yang tersambung.",
+ setSL:"Batas rugi dihitung dari harga entry order yang tersambung.",
+ trail:"Setelah terpicu, trailing hanya memperketat SL order yang tersambung.",
+ finish:"Tutup posisi dan batalkan pending milik siklus."
+};
+function closeFlowRule(){ruleEdit=null;$("flowRuleForm").hidden=true;}
+function saveFlow(msg="Draf tersimpan. Sambungkan semua blok, kemudian terapkan ke chart."){
+ $("flowSummary").replaceChildren();try{localStorage.setItem(flowKey,JSON.stringify(graph));}catch{}
+ drawFlowRules();flowNotice(msg);paintFlow();
 }
-flowCode.oninput=saveFlow;
+function connectPorts(from,to){
+ if(guardFlowEdit())return;
+ try{
+  graph=W.connect(graph,from,to);selectedWire=null;saveFlow("Kabel tersambung.");$("wireHint").textContent="Kabel tersambung. Ketuk Keluar untuk membuat sambungan lain.";
+ }catch(e){flowNotice(e.message,true);$("wireHint").textContent=e.message;}
+}
+function planWires(){cancelAnimationFrame(flowFrame);flowFrame=requestAnimationFrame(drawWires);}
+function drawWires(){
+ const board=$("wireBoard"),s=$("flowWires"), b=board.getBoundingClientRect();
+ s.replaceChildren();
+ if(!b.width||!b.height)return;
+ s.setAttribute("viewBox","0 0 "+b.width+" "+b.height);
+ const point=(id,key)=>{
+  const q=board.querySelector("button[data-"+key+'="'+id+'"]')?.getBoundingClientRect();
+  return q?{x:q.left+q.width/2-b.left,y:(key==="out"?q.bottom-4:q.top+4)-b.top}:null;
+ };
+ const path=(from,to,draft=false)=>{
+  if(!from||!to)return;
+  const p=document.createElementNS("http://www.w3.org/2000/svg","path"), dy=Math.max(18,Math.abs(to.y-from.y)*.48);
+  p.setAttribute("d",`M${from.x},${from.y} C${from.x},${from.y+dy} ${to.x},${to.y-dy} ${to.x},${to.y}`);
+  p.setAttribute("class",draft?"wireDraft":"wirePath");s.appendChild(p);
+ };
+ for(const n of graph.nodes)if(n.from)path(point(n.from,"out"),point(n.id,"in"));
+ if(wirePointer?.moved)path(point(wirePointer.from,"out"),{x:wirePointer.x-b.left,y:wirePointer.y-b.top},true);
+}
+function wireOut(p,id){
+ const b=button(p,"● Keluar",()=>{
+  if(guardFlowEdit())return;
+  selectedWire=selectedWire===id?null:id;
+  for(const n of document.querySelectorAll("[data-out]"))n.setAttribute("aria-pressed",String(n.dataset.out===selectedWire));
+  $("wireHint").textContent=selectedWire?"Sekarang ketuk Masuk pada blok tujuan.":"Kabel belum dipilih.";
+ });
+ b.className="wirePort";b.dataset.out=id;b.setAttribute("aria-pressed",String(selectedWire===id));
+ b.onpointerdown=e=>{if(e.button!==0||ruleEdit)return;wirePointer={from:id,pointer:e.pointerId,baseX:e.clientX,baseY:e.clientY,x:e.clientX,y:e.clientY,moved:false};};
+}
+document.addEventListener("pointermove",e=>{
+ if(wirePointer?.pointer!==e.pointerId)return;
+ wirePointer.x=e.clientX;wirePointer.y=e.clientY;
+ wirePointer.moved ||= Math.hypot(e.clientX-wirePointer.baseX,e.clientY-wirePointer.baseY)>10;
+ if(wirePointer.moved)planWires();
+});
+document.addEventListener("pointerup",e=>{
+ if(wirePointer?.pointer!==e.pointerId)return;
+ const w=wirePointer;wirePointer=null;planWires();
+ if(!w.moved)return;
+ const input=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-in]");
+ if(input)connectPorts(w.from,input.dataset.in);
+});
+document.addEventListener("pointercancel",e=>{if(wirePointer?.pointer===e.pointerId){wirePointer=null;planWires();}});
+new ResizeObserver(planWires).observe($("wireBoard"));
+function drawFlowRules(){
+ const list=$("flowRuleList");list.replaceChildren();$("flowRepeat").checked=!!graph.repeat;
+ const depth=W.layers(graph);
+ const row=()=>{const r=el("div",null,list);r.className="wireRow";return r;};
+ const base=el("article",null,row());base.className="wireCard wireStart";el("strong","▶ Mulai",base);wireOut(base,wireRoot);
+ const rows=new Map();
+ const grouped=[...new Set(graph.nodes.map(n=>depth.get(n.id)))].sort((a,b)=>(a??999)-(b??999));
+ for(const d of grouped){if(d==null)el("h3","Belum terhubung ke Mulai",list).className="wireUnlinked";rows.set(d,row());}
+ for(const [i,n] of graph.nodes.entries()){
+  const r=n.r,p=graph.nodes.find(x=>x.id===n.from), order=J.orders.includes(r.action), card=el("article",null,rows.get(depth.get(n.id)));
+  card.className="wireCard "+(n.from?"":"unlinked");
+  const input=button(card,"Masuk ●",()=>{if(selectedWire)connectPorts(selectedWire,n.id);else $("wireHint").textContent="Ketuk Keluar pada blok sumber dulu, lalu Masuk di sini.";});
+  input.className="wirePort";input.dataset.in=n.id;
+  const title=el("strong",J.actions[r.action].toUpperCase()+(order?" · L"+r.dest:""),card);
+  title.className=r.action.startsWith("buy")?"gain":r.action.startsWith("sell")?"loss":"";
+  el("small",J.conditions[r.when]+(p?" · L"+p.r.dest:"")+(priceConditions.includes(r.when)?" · "+r.trigger+" poin":"")+(r.gate==="off"?" · trailing belum aktif":r.gate==="on"?" · trailing aktif":""),card);
+  const params=[order?r.lot+" lot":null,r.distance?r.distance+" poin":null].filter(Boolean).join(" · ");if(params)el("small",params,card);
+  const a=el("div",null,card);a.className="wireActions";
+  button(a,"Ubah",()=>openFlowRule(r.action,n.id));
+  if(n.from)button(a,"Putus",()=>{if(guardFlowEdit())return;n.from=null;saveFlow("Kabel dilepas. Sambungkan ulang sebelum simulasi.");});
+  button(a,"Hapus",()=>{if(guardFlowEdit())return;if(selectedWire===n.id)selectedWire=null;graph.nodes=graph.nodes.filter(q=>q!==n).map(q=>q.from===n.id?{...q,from:null}:q);saveFlow();});
+  const prev=graph.nodes.slice(0,i).findLastIndex(q=>q.from===n.from);
+  if(prev>=0)button(a,"Dahulukan",()=>{if(guardFlowEdit())return;[graph.nodes[i],graph.nodes[prev]]=[graph.nodes[prev],graph.nodes[i]]; saveFlow("Urutan kondisi dari blok sumber diperbarui.");});
+  if(order)wireOut(card,n.id);
+ }
+ planWires();
+}
+function openFlowRule(action,id=null){
+ if(guardFlowEdit())return;
+ const order=J.orders.includes(action), distance=action!=="finish"&&!isMarket(action);
+ if(id===null&&graph.nodes.length>=24){flowNotice("Maksimal 24 blok dalam satu siklus.",true);return;}
+ const n=graph.nodes.find(x=>x.id===id), used=new Set(graph.nodes.filter(x=>J.orders.includes(x.r.action)).map(x=>x.r.dest));
+ const free=Array.from({length:8},(_,i)=>i+1).find(i=>!used.has(i))??1;
+ const d=n?.r??{when:order?"start":W.fallback(action),dest:free,lot:.01,distance:order?400:action==="trail"?50:300,trigger:200,gate:"any"};
+ $("flowRuleFields").replaceChildren();$("flowRuleTitle").textContent=(n?"Ubah ":"Tambah ")+J.actions[action];
+ $("flowRuleHint").textContent=actionHints[action];$("flowRuleError").textContent="";
+ const conditions=Object.fromEntries(Object.entries(J.conditions).filter(([w])=>n?.from===wireRoot?initialConditions.includes(w):n?.from||!order?!initialConditions.includes(w):true));
+ const fs=[S("when","Jika",d.when,conditions),N("trigger","Pemicu (poin)",d.trigger||200,1),
+  S("gate","Status trailing pada order sumber",d.gate??"any",{any:"Bebas",off:"Belum aktif",on:"Sudah aktif"})];
+ if(order)fs.push(S("dest","Buka di layer",d.dest,allLayers),N("lot","Lot",d.lot,.00000001));
+ if(distance)fs.push(N("distance",order?"Jarak pending (poin)":"Jarak (poin)",d.distance||300,1));
+ const fields=mount("flowRuleFields",fs);
+ if(fields.lot)fields.lot.max="100";
+ for(const k of ["trigger","distance"])if(fields[k]){fields[k].step="1";fields[k].max="100000000";}
+ const sync=()=>{for(const k of ["trigger","gate"]){const hide=!priceConditions.includes(fields.when.value);fields[k].parentElement.hidden=hide;fields[k].disabled=hide;}};
+ fields.when.onchange=sync;sync();ruleEdit={action,id,fields,order,distance};$("flowRuleForm").hidden=false;
+ $("flowRuleForm").scrollIntoView({block:"nearest"});fields.when.focus({preventScroll:true});
+}
+for(const b of document.querySelectorAll("[data-flow-action]"))b.onclick=()=>openFlowRule(b.dataset.flowAction);
+$("flowRuleCancel").onclick=closeFlowRule;
+$("flowRepeat").onchange=()=>{graph.repeat=$("flowRepeat").checked;saveFlow();};
+$("flowRuleForm").onsubmit=e=>{
+ e.preventDefault();if(!ruleEdit)return;
+ const {action,id,fields,order,distance}=ruleEdit, when=fields.when.value, price=priceConditions.includes(when);
+ const r={when,action,source:1,dest:fields.dest?+fields.dest.value:1,lot:order?+fields.lot.value:.01,distance:distance?+fields.distance.value:0,trigger:price?+fields.trigger.value:0,gate:price?fields.gate.value:"any"};
+ if(id){graph.nodes.find(n=>n.id===id).r=r;}else{
+  const next=Math.max(0,...graph.nodes.map(n=>+n.id.slice(1)))+1;
+  graph.nodes.push({id:"n"+next,r,from:null});
+ }
+ closeFlowRule();saveFlow();
+};
+drawFlowRules();
+function guardFlowEdit(){
+ if(!ruleEdit)return false;
+ $("flowRuleError").textContent="Simpan atau batalkan blok yang sedang diedit dulu.";
+ $("flowRuleForm").scrollIntoView({block:"nearest"});return true;
+}
 function loadFlowText(s){
- if(flowCode.value.trim()&&flowCode.value!==s&&!window.confirm("Ganti kode yang sedang diedit?"))return;
- flowCode.value=s;saveFlow();
+ if(guardFlowEdit())return;
+ if(graph.nodes.length&&!window.confirm("Ganti blok dan kabel yang sedang disusun?"))return;
+ try {graph=W.importRules(F.compile(s));selectedWire=null;saveFlow("Contoh atau rancangan sudah disambungkan.");}
+ catch(e){flowNotice(e.message,true);}
 }
 $("flowExample").onclick=()=>loadFlowText(F.example());
 $("flowFromChart").onclick=()=>{
@@ -533,17 +667,16 @@ $("flowFromBuilder").onclick=()=>{
  catch(e){flowNotice(e.message,true);}
 };
 function checkFlow(){
- const s=$("flowSummary");s.replaceChildren();checkedFlow=null;
+ if(guardFlowEdit())return null;
+ const s=$("flowSummary");s.replaceChildren();
  try{
-  const spec=F.compile(flowCode.value);checkedFlow=spec;
-  const list=el("ul",null,s);
-  for(const r of spec.rules){
-   const first=J.conditions[r.when]+(["start","up","down"].includes(r.when)?"":" · L"+r.source)+(r.trigger?" · "+r.trigger+" poin":"")+(r.gate==="off"?" · trailing belum aktif":r.gate==="on"?" · trailing aktif":"");
-   const next=J.actions[r.action]+(r.action==="finish"?"":" · L"+r.dest)+(J.orders.includes(r.action)?" · "+r.lot+" lot":"")+(r.distance?" · "+r.distance+" poin":"");
-   el("li",first+" → "+next,list);
+  const spec=W.compile(graph);
+  for(const [i,r] of spec.rules.entries()){
+   if((r.action==="trail"||J.orders.includes(r.action)&&!isMarket(r.action))&&r.distance<settings.minGap)
+    throw Error("Aturan "+(i+1)+": jarak "+r.distance+" poin di bawah batas simulasi ("+settings.minGap+" poin). Ubah jarak atau pengaturan simbol.");
   }
   for(const w of spec.warnings)el("div",w,s).className="warn";
-  flowNotice("Policy lolos: "+spec.rules.length+" aturan. Terapkan ke chart untuk menguji.");
+  flowNotice("Valid: "+spec.rules.length+" aturan. Terapkan ke chart untuk menguji.");
   paintFlow();return spec;
  }catch(e){flowNotice(e.message,true);paintFlow();return null;}
 }
@@ -553,14 +686,14 @@ $("flowApply").onclick=()=>{
  if(sim.pos.length||sim.pending.length){flowNotice("Masih ada posisi atau pending virtual. Buka Chart dan pilih Stop sebelum mengganti strategi.",true);return;}
  if(sim.i>=data.length-1){flowNotice("Data replay sudah habis. Ulangi replay dulu dari tab Chart.",true);return;}
  run=false;clock=null;applied=null;plan=null;chartRound=null;
- flowConfig={spec,source:flowCode.value};sim.cycle=new F.Flow(spec,settings);
- showView("chart");status("Kode diterapkan. Klik Putar untuk menjalankan di chart, lalu ekspor .mq5.");render();
+ flowConfig={spec,source:JSON.stringify(graph)};sim.cycle=new F.Flow(spec,settings);
+ showView("chart");status("Siklus diterapkan. Klik Putar untuk menguji di chart, lalu ekspor .mq5.");render();
 };
 function exportFlow(){
  const f=liveFlow();if(!f?.canExport())return;
  try{
-  const differs=flowCode.value!==flowConfig?.source;
-  if(differs&&!window.confirm("Draf kode berbeda. Unduh versi yang terakhir dijalankan di chart?"))return;
+  const differs=JSON.stringify(graph)!==flowConfig?.source;
+  if(differs&&!window.confirm("Draf aturan berbeda. Unduh versi yang terakhir dijalankan di chart?"))return;
   download("JARVIS_Alur_Tester.mq5",f.export(),"text/plain;charset=utf-8");
   const extra=f.count?"":" Belum ada entry di bagian replay yang diuji.";
   flowNotice("Ekspor memakai aturan yang sudah diterapkan dan diputar."+extra);status("File .mq5 tester dibuat dari versi replay."+extra);
@@ -572,20 +705,7 @@ function paintFlow(){
  $("chartFlow").hidden=!f;$("flowChartSummary").hidden=!f;
  $("flowExport").disabled=!ready;$("chartFlowExport").disabled=!ready;
  if(f)$("flowChartStatus").textContent=f.spec.name+" · "+(m.ticks?m.ticks+" tick · "+f.count+" siklus": "Siap, belum diputar")+(f.fault?" · error":"");
- if($("flowWorkspace").hidden)return;
- const items=[
-  ["Router",f?"Kode → chart: "+f.spec.name:"Belum ada rancangan di chart"],
-  ["Policy",checkedFlow?checkedFlow.rules.length+" aturan valid":f?f.spec.rules.length+" aturan diterapkan":"Belum diperiksa"],
-  ["Scheduler",f?m.ticks+" tick diproses":"Menunggu replay"],
-  ["Execution",f?f.count+" siklus · "+sim.pos.length+" posisi · "+sim.pending.length+" pending":"Belum dijalankan"],
-  ["Backpressure",f?f.spec.maxTicksPerFrame+" tick/frame · "+m.throttledFrames+" frame dibatasi":"Belum ada antrean"],
-  ["Health",f?(f.fault??(f.mode==="end"?"Data habis":f.mode==="stopped"?(f.count&&f.phase==="done"?"Eksekusi selesai":"Dihentikan"):m.rejects+" penolakan")):"Belum ada hasil"],
-  ["Observability",f?f.events.length+" catatan modul":"Belum ada catatan"]
- ];
- const node=$("flowStages");node.replaceChildren();
- for(const [name,val] of items){const div=el("div",null,node);div.className="flowStage";el("strong",name,div);el("span",val,div);}
- const log=$("flowEvents");log.replaceChildren();
- for(const l of f?.events.slice().reverse()??[])el("li",l.unit+": "+l.line,log);
+
 }
 
 drawCycle();if(draft.length)cycleNote("Aturan tersimpan dimuat. Klik Terapkan untuk menguji.");

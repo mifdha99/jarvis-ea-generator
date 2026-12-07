@@ -32,3 +32,30 @@ assert(sim.cycle.events.some(e=>e.unit==="Execution"&&e.line==="Siklus 1 selesai
 const fail=new F.Flow(F.compile(F.example()),settings);
 fail.cycle.tick=()=>{throw Error("tes kegagalan");};fail.tick(sim,false);assert.equal(fail.mode,"fault");assert.equal(fail.canExport(),false);
 console.log("Lulus: Policy, layer terjangkau, giliran tick, backpressure, health, TP, snapshot ekspor, dan kode invalid ditolak.");
+// Four pending order prices and fills anchor to the correct executable quote.
+for(const [action,price,miss,hit] of [
+ ["buyStop",105,{bid:102,ask:104},{bid:103,ask:105}],
+ ["sellStop",97,{bid:98,ask:100},{bid:97,ask:99}],
+ ["buyLimit",99,{bid:98,ask:100},{bid:97,ask:99}],
+ ["sellLimit",103,{bid:102,ask:104},{bid:103,ask:105}],
+]){
+ const quotes=[{bid:100,ask:102},{bid:100,ask:102},miss,hit].map((q,i)=>({...q,t:1000*i}));
+ const s=new R.Simulator(quotes,settings);s.step();
+ s.cycle=new F.Flow(F.compile(F.serialize(action,[{when:"start",action,dest:1,lot:.02,distance:3}])),settings);
+ s.step();assert.equal(s.pending[0].price,price);assert.equal(s.pos.length,0);
+ s.step();assert.equal(s.pending.length,1);
+ s.step();assert.equal(s.pos.length,1);assert.equal(s.pos[0].entry,price);
+}
+const tr=new R.Simulator([100,100,110,107,112,109].map((bid,i)=>({bid,ask:bid+1,t:1000*i})),settings);
+tr.step();tr.cycle=new F.Flow(F.compile(F.serialize("Trail and close",[
+ {when:"start",action:"buy",dest:1},
+ {when:"filled",action:"setSL",distance:20},
+ {when:"profit",trigger:8,action:"trail",distance:4},
+ {when:"peak",trigger:3,action:"setSL",distance:30},
+ {when:"closed",action:"finish"}
+])),settings);
+tr.step();tr.step();assert.equal(tr.pos[0].stop,106);
+tr.step();assert.equal(tr.pos[0].stop,106);
+tr.step();assert.equal(tr.pos[0].stop,108);
+tr.step();assert.equal(tr.pos[0].stop,108);
+console.log("Lulus: keempat pending memakai Bid/Ask tepat, trailing tidak mundur atau dilebarkan aturan SL.");

@@ -55,10 +55,10 @@ Jika harga turun 200 poin dari entry dan trailing belum aktif, Buy Stop 400 poin
 
 Kolom teks menggunakan pola kalimat, bukan AI umum. Ia mendukung satu entry awal dan beberapa cabang, dengan maksimal satu aksi penambahan layer. Untuk aturan lebih bebas, beberapa entry, atau siklus berulang, gunakan **Rancang Siklus**. “Tren” memakai EMA dari pengaturan chart saat ini, dengan candle tertutup. Letakkan trailing sebelum cabang yang mensyaratkan trailing belum aktif jika trailing harus menang saat kedua syarat terjadi pada tick yang sama. Uji parser: `node test-strategy-text.cjs`.
 
-### Koding Alur
+### Alur Visual
 
-Tab **Koding Alur** menerima JSON aturan (bukan JavaScript atau MQL5 mentah). Pilih **Isi contoh alur**, **Ambil dari chart**, atau **Ambil dari Rancang Siklus**, lalu edit. **Periksa kode** menampilkan aturan yang dipahami dan menolak format salah atau layer yang tidak terhubung ke entry awal.
+Tambah blok **BUY / SELL / BUY STOP / SELL STOP / BUY LIMIT / SELL LIMIT** atau **TP / SL / TRAILING SL / AKHIRI SIKLUS**. Tarik dari **Keluar** ke **Masuk**, atau ketuk kedua port secara berurutan di HP. Mulai terhubung ke order awal; blok lanjutan membaca posisi dari blok order yang benar-benar disambungkan. TP, SL, dan trailing mengatur order sumber kabel; untuk hasil TP/SL, sambungkan blok berikutnya dari port order lalu pilih kondisi “Posisi ditutup oleh TP/SL”. Blok lepas dan loop ditolak. Ubah prioritas kondisi dari sumber yang sama dengan **Dahulukan**.
 
-**Terapkan ke chart → Putar → Ekspor .mq5 dari replay.** Router memilih snapshot aturan; Policy memeriksa input dan jangkauan layer; Scheduler memberi giliran tick; Execution memakai mesin siklus; Backpressure membatasi tick per frame tanpa membuang sisa tick; Health dan Observability mengumpulkan hasil dan penolakan. Jalur ini berjalan lokal dalam satu browser, bukan layanan AI atau server terpisah.
+**Terapkan ke chart → Putar → Ekspor .mq5 dari replay.** BUY STOP berada di atas Ask, SELL STOP di bawah Bid. Trailing hanya memperketat SL. Setiap aturan berjalan maksimal sekali per siklus. Semua berjalan lokal di browser, tanpa API atau menulis kode.
 
-File ekspor memakai aturan yang benar-benar diterapkan ke replay, bukan draf editor berikutnya. Pengaturan replay, data historis, dan modul antarmuka tidak ikut ke file EA. File hasil ekspor dibatasi ke MT5 Strategy Tester akun hedging. Uji: `node test-flow.cjs`.
+File ekspor memakai aturan yang benar-benar diterapkan ke replay, bukan draf editor berikutnya. Pengaturan replay, data historis, dan modul antarmuka tidak ikut ke file EA. File hasil ekspor dibatasi ke MT5 Strategy Tester akun hedging. Uji: `node test-flow.cjs` dan `node test-wire.cjs`.

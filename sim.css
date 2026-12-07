@@ -48,12 +48,32 @@ body.chart-full #chartPlanInfo,body.chart-full #chartTrace{margin:3px 0}
 #flowWorkspace h1{margin:.15em 0;font-size:clamp(1.7rem,6vw,2.5rem)}
 #flowWorkspace label{display:block;margin:7px 0}
 #flowCode{display:block;width:100%;resize:vertical;min-height:210px;padding:10px;border-radius:8px;border:1px solid #40576d;background:#091923;color:var(--text);font:14px/1.4 ui-monospace,monospace;margin-bottom:9px;tab-size:2}
-.flowPath{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:.88rem;color:var(--green)}
-.flowPath span:not([aria-hidden]){border:1px solid #40576d;padding:4px 8px;border-radius:999px}
-#flowStages{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}
-.flowStage{padding:8px;border:1px solid #30445a;border-radius:7px;background:#0e1c2a}
-.flowStage strong{display:block;color:var(--green)}.flowStage span,#flowChartStatus{color:var(--muted);font-size:.83rem}
-#flowSummary,#flowEvents{font-size:.86rem;overflow-wrap:anywhere}#flowSummary ul,#flowEvents{padding-left:1.25em}
-#flowEvents{max-height:9rem;overflow:auto}
-#flowNotice.err{color:#ffa8b4}#flowSummary .warn{color:#ffe099}
+#flowChartStatus,#flowRuleHint,.flowRepeat{color:var(--muted)}
+#flowSummary,#flowRuleList{font-size:.9rem;overflow-wrap:anywhere}
+#flowSummary ul,#flowRuleList{padding-left:1.25em}
+#flowNotice.err,#flowRuleError{color:#ffa8b4}#flowSummary .warn{color:#ffe099}
 .flowDetails{margin:12px 0}
+.flowPalette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.flowPalette button{min-height:46px;font-size:.86rem;padding:6px}
+#flowRuleForm[hidden],#flowRuleFields label[hidden]{display:none}
+#flowRuleList li{border-bottom:1px solid var(--border);padding:6px 0}
+#flowRuleList .actions{margin:5px 0 0}
+#flowRuleList button{font-size:.82rem;padding:4px 8px}
+@media(max-width:520px){.flowPalette{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#wireBoard{position:relative;border:1px solid #30465c;border-radius:12px;padding:12px;background:#0a1623 radial-gradient(#263d51 1px,transparent 1px) 0 0 / 15px 15px}
+#flowWires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.wirePath,.wireDraft{fill:none;stroke:#67ebcd;stroke-width:2.5;stroke-opacity:.9}
+.wireDraft{stroke-dasharray:6 4}
+#flowRuleList{position:relative;margin:0;padding:0}
+.wireRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:9px;justify-items:stretch;margin:0 0 30px}
+.wireRow:last-child{margin-bottom:0}
+.wireCard{position:relative;border:1px solid #365575;border-radius:10px;background:#142635;padding:4px 8px;min-width:0;text-align:center}
+.wireCard strong,.wireCard small{display:block;overflow-wrap:anywhere}.wireCard strong{margin:4px 0}.wireCard small{color:#c0d2e0;font-size:.8rem}
+.wireStart{max-width:250px;width:100%;justify-self:center;background:#173c3a;border-color:#478d7c}
+.wireCard.unlinked{border-style:dashed;border-color:#bb9764}
+.wireCard .wirePort{position:relative;z-index:2;min-height:38px;color:#a2f8e6;background:#122e31;border-color:#427b75;font-size:.82rem;padding:3px 9px}
+.wirePort[data-out]{touch-action:none;user-select:none;cursor:grab}
+.wirePort[aria-pressed=true]{background:#73f0cd;color:#06332b;}
+.wireActions{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:5px 0}
+.wireUnlinked{font-size:.9rem;color:#ffdfaa;margin:10px 0}
+#wireHint{font-size:.86rem;color:var(--muted)}

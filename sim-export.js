@@ -16,7 +16,9 @@ input int DeviasiPoin=20;
 // Edit aturan lewat web untuk membuat ulang file ini.
 struct Rule {int condition,src,action,dst; double lot; int distance,trigger,gate;};
 Rule rules[]={%ROWS%};
-struct Layer {ulong order,id,ticket; double peak; int exitReason,trail; bool used;};
+// 0 = tidak ada kabel; selain itu nomor blok order sumber.
+int wireParent[]={%PARENTS%};
+struct Layer {ulong order,id,ticket; double peak; int exitReason,trail,owner; bool used;};
 Layer layers[9];
 bool fired[];
 int bars=0,trend=0,phase=0;
@@ -81,7 +83,7 @@ double Gain(const int n){
  return ((buy?tick.bid:tick.ask)-PositionGetDouble(POSITION_PRICE_OPEN))*(buy?1:-1)/_Point;
 }
 bool Pending(const int n){return layers[n].order!=0&&OrderSelect(layers[n].order);}
-bool OpenLayer(const Rule &r){
+bool OpenLayer(const Rule &r,const int owner){
  const int n=r.dst,a=r.action;
  if(layers[n].used)return false;
  double volMin=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MIN),volMax=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MAX),volStep=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP);
@@ -107,6 +109,7 @@ bool OpenLayer(const Rule &r){
  }
  if(!Accepted(sent))return false;
  layers[n].used=true;
+ layers[n].owner=owner;
  layers[n].order=trade.ResultOrder();
  ulong d=trade.ResultDeal();
  if(d!=0&&HistoryDealSelect(d))layers[n].id=(ulong)HistoryDealGetInteger(d,DEAL_POSITION_ID);
@@ -121,9 +124,15 @@ bool UpdateExit(const int n,const int kind,const int points){
  const double entry=PositionGetDouble(POSITION_PRICE_OPEN),px=buy?tick.bid:tick.ask;
  double sl=PositionGetDouble(POSITION_SL),tp=PositionGetDouble(POSITION_TP);
  if(kind==6)tp=Q(entry+side*points*_Point,buy);
- if(kind==7)sl=Q(entry-side*points*_Point,!buy);
+ if(kind==7){
+   double candidate=Q(entry-side*points*_Point,!buy);
+   if(candidate<=0)return false;
+   if(layers[n].trail>0&&sl>0&&(candidate-sl)*side<=0)return true;
+   sl=candidate;
+ }
  if(kind==8){
    double candidate=Q(px-side*points*_Point,!buy);
+   if(candidate<=0)return false;
    if(sl==0||(candidate-sl)*side>step*.5)sl=candidate;
    else {layers[n].trail=points;return true;}
  }
@@ -164,6 +173,7 @@ void OnTick(){
  for(int i=0;i<ArraySize(rules);i++){
    if(fired[i])continue;
    Rule r=rules[i];int n=r.src;bool active=layers[n].ticket!=0;
+   if(wireParent[i]!=0&&layers[n].owner!=wireParent[i])continue;
    if(r.gate!=0&&(!active||((r.gate==2)!=(layers[n].trail>0))))continue;
    bool ok=false;
    if(r.condition==0||r.condition==1)ok=newBar&&trend==(r.condition==0?1:-1);
@@ -176,7 +186,7 @@ void OnTick(){
    else if(r.condition==8)ok=starting;
    else if(r.condition==9)ok=active&&Gain(n)+1e-7>=r.trigger;
    if(!ok)continue;
-   if(r.action<6)fired[i]=OpenLayer(r);
+   if(r.action<6)fired[i]=OpenLayer(r,i+1);
    else if(r.action<9)fired[i]=UpdateExit(r.dst,r.action,r.distance);
    else if(phase==1){phase=2;EndCycle();return;}
    if(fired[i])Print("JARVIS aturan ",i+1," berhasil");
@@ -190,8 +200,9 @@ void OnTick(){
 `;
 function generate(data,settings,repeat){
  const J=globalThis.JarvisCycle,c=globalThis.JarvisReplay.config(settings);
- const rows=J.validate(data).map(r=>"{"+[J.keys.indexOf(r.when),r.source,J.acts.indexOf(r.action),r.dest,r.lot.toFixed(8),r.distance,r.trigger,["any","off","on"].indexOf(r.gate)].join(",")+"}").join(",\n");
- return template.replace("%TF%",c.tf===60?"PERIOD_H1":"PERIOD_M"+c.tf).replace("%FAST%",c.fast).replace("%SLOW%",c.slow).replace("%REPEAT%",String(!!repeat)).replace("%ROWS%","\n"+rows+"\n");
+ const rules=J.validate(data);
+ const rows=rules.map(r=>"{"+[J.keys.indexOf(r.when),r.source,J.acts.indexOf(r.action),r.dest,r.lot.toFixed(8),r.distance,r.trigger,["any","off","on"].indexOf(r.gate)].join(",")+"}").join(",\n");
+ return template.replace("%TF%",c.tf===60?"PERIOD_H1":"PERIOD_M"+c.tf).replace("%FAST%",c.fast).replace("%SLOW%",c.slow).replace("%REPEAT%",String(!!repeat)).replace("%ROWS%","\n"+rows+"\n").replace("%PARENTS%",rules.map(r=>r.parent??0).join(","));
 }
 globalThis.JarvisExport={generate};
 if(typeof module!=="undefined")module.exports=globalThis.JarvisExport;

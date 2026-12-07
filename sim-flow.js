@@ -1,7 +1,7 @@
 "use strict";
 (() => {
 const J=globalThis.JarvisCycle, R=globalThis.JarvisReplay;
-const fieldNames=["when","source","action","dest","lot","distance","trigger","gate"];
+const fieldNames=["when","source","action","dest","lot","distance","trigger","gate","parent"];
 const specNames=["version","name","repeat","maxTicksPerFrame","rules"];
 function compile(raw){
  if(typeof raw!=="string"||!raw.trim())throw Error("Isi editor kode dulu.");
@@ -15,7 +15,7 @@ function compile(raw){
  const list=v.rules.map((r,i)=>{
   if(!r||Object.getPrototypeOf(r)!==Object.prototype)throw Error("Aturan "+(i+1)+" harus berupa objek.");
   const unknown=Object.keys(r).find(k=>!fieldNames.includes(k));if(unknown)throw Error("Aturan "+(i+1)+": properti tidak dikenal: "+unknown);
-  for(const k of ["source","dest","lot","distance","trigger"]){
+  for(const k of ["source","dest","lot","distance","trigger","parent"]){
    if(Object.hasOwn(r,k)&&(typeof r[k]!=="number"||!Number.isFinite(r[k])))throw Error("Aturan "+(i+1)+": "+k+" harus angka JSON (pakai titik untuk desimal).");
   }
   const z={source:1,dest:1,lot:.01,distance:0,trigger:0,gate:"any",...r};
