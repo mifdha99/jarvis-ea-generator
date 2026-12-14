@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Strategy Editor · JARVIS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#202c42;background:#f4f6fb;font:14px system-ui,sans-serif}a{color:#315dc3}header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-bottom:1px solid #dde3ee;padding:14px 21px}header strong{font-size:18px}header span,.note,small{color:#56657b}.frame{display:grid;grid-template-columns:165px minmax(0,1fr);min-height:calc(100vh - 54px)}aside{background:#fff;border-right:1px solid #dde3ee;padding:15px 10px;display:flex;flex-direction:column;gap:6px}button,a{touch-action:manipulation}button{font:inherit;cursor:pointer;color:inherit}aside button{background:transparent;border:0;text-align:left;border-radius:6px;padding:11px 13px}aside button[aria-current=true]{color:#234dad;background:#edf2ff;font-weight:700}main{max-width:1600px;width:100%;padding:16px 20px;margin:auto auto 0;align-self:start}h1{font-size:23px;margin:0}h2{font-size:15px;margin:0 0 12px}h3{font-size:13px;margin:14px 0 8px}.bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px}.bar select{width:auto;min-width:82px}.tabs{display:flex;border-bottom:1px solid #d8e0ee;gap:4px;margin-bottom:14px}.tabs button{border:0;background:none;padding:10px 14px}.tabs button[aria-pressed=true]{border-bottom:3px solid #3666d6;color:#244fb4;font-weight:700}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,1.1fr) minmax(0,1fr);gap:12px;align-items:start}.card{background:white;border:1px solid #dce3ef;border-radius:8px;padding:14px;min-width:0}.section{border-top:1px solid #e8edf6;margin-top:12px;padding-top:10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}label{display:block;font-size:12px;color:#44546b}input,select{width:100%;padding:7px;margin-top:4px;background:#fff;border:1px solid #cbd6e8;border-radius:5px;color:#202c42;font:inherit;min-width:0;min-height:34px}input[type=file]{padding:5px}.action{border:1px solid #acbfdc;background:white;border-radius:6px;padding:8px 11px}.primary{background:#315fc6;color:#fff;border-color:#315fc6}.badge{color:#77520b;background:#fff3d3;padding:4px 7px;border-radius:4px;font-size:12px}.alert{margin:0 0 12px;color:#9a272e;background:#fff1f1;padding:10px}.note{line-height:1.55;font-size:12px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;border-bottom:1px solid #e9eef6;text-align:left}th{color:#50617a;font-weight:500}td:last-child{font-variant-numeric:tabular-nums}canvas{width:100%;height:158px;display:block}.scroll{overflow:auto;max-height:58vh}.neg{color:#ad2c38}.pos{color:#166846}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #2e64d7;outline-offset:2px}[hidden]{display:none!important}@media(max-width:950px){.frame{grid-template-columns:105px minmax(0,1fr)}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.results{grid-column:1/-1}}@media(max-width:620px){.frame{display:block}aside{display:flex;flex-direction:row;overflow:auto;border-bottom:1px solid #dce3ef;padding:5px}aside button{white-space:nowrap;padding:8px 10px}main{padding:12px}.cols{grid-template-columns:1fr}.rules{grid-row:1}.results{grid-column:auto}header{padding:10px 12px}}
+</style>
+<header><strong>JARVIS <span>Strategy Lab</span></strong><span class="badge">Simulasi saja</span></header>
+<div class="frame"><aside aria-label="Navigasi"><button data-tab="editor" aria-current="true">Strategi</button><button data-tab="history">Riwayat</button><button data-tab="data">Data &amp; akun</button><a style="padding:10px" href="./simulator.html">Replay tick ↗</a><a style="padding:10px" href="./">Backtester MQ5 lama ↗</a></aside>
+<main><div class="bar"><h1>Strategy Editor</h1><div class="row"><label>Pasar <select id="market"><option value="BTCUSD">BTCUSD · demo</option><option value="XAUUSD">XAUUSD · demo</option><option value="CSV">OHLC impor</option></select></label><label>Timeframe <select id="period"><option value="1">M1</option><option value="5" selected>M5</option><option value="15">M15</option></select></label><button class="action primary" id="run" type="button">Hitung ulang</button></div></div>
+<nav class="tabs"><button data-tab="editor" aria-pressed="true">Editor</button><button data-tab="history" aria-pressed="false">Riwayat</button><button data-tab="data" aria-pressed="false">Data &amp; akun</button></nav><p class="alert" id="error" role="alert" hidden></p>
+<div id="editor" class="cols">
+<section class="card"><h2>Market info</h2><table><tbody id="marketInfo"></tbody></table><h3>Chart harga</h3><canvas id="price" aria-label="Chart harga penutupan candle dan EMA"></canvas><p class="note">Harga penutupan (biru) · EMA (jingga). Demo sintetis untuk mencoba aturan, bukan untuk menilai profit strategi.</p></section>
+<section class="card rules"><h2>Aturan strategi</h2><form id="rulesForm" autocomplete="off">
+<h3>Entry</h3><div class="grid"><label>Arah<select id="direction"><option value="both">BUY &amp; SELL</option><option value="buy">BUY saja</option><option value="sell">SELL saja</option></select></label><label>Periode EMA<input id="ema" type="number" min="2" max="500" step="1" value="20" required></label></div><p class="note">EMA naik → BUY. EMA turun → SELL. Sinyal dibaca dari candle selesai; entry disimulasikan di pembukaan berikutnya.</p>
+<div class="section"><h3>Layering</h3><label>Tambah posisi<select id="layer"><option value="profit">Sinyal searah ketika posisi untung</option><option value="grid">Averaging down ketika harga melawan</option><option value="off">Nonaktif</option></select></label><div class="grid"><label>Lot per posisi<input id="lot" type="number" min=".001" max="100" step="any" value=".01" required></label><label>Maks. posisi termasuk awal<input id="max" type="number" min="1" max="10" step="1" value="3" required></label><label id="stepLabel" hidden>Jarak grid (satuan harga)<input id="step" type="number" min=".00001" step="any" value="150" required></label></div></div>
+<div class="section"><h3>Keluar dari basket</h3><div class="grid"><label>Batas rugi bersih (USD)<input id="sl" type="number" min=".01" step="any" value="2" required></label><label>Target bersih (USD)<input id="tp" type="number" min=".01" step="any" value="4" required></label></div><label>Sinyal berbalik<select id="flip"><option value="yes">Tutup semua posisi</option><option value="no">Tetap pegang sampai TP / SL</option></select></label><p class="note">TP/SL dinilai saat pembukaan candle. Harga loncat bisa membuat rugi lebih besar dari batas. Tidak ada transaksi real.</p></div></form></section>
+<section class="card results"><h2>Backtest stats</h2><table><tbody id="stats"></tbody></table><h3>Balance &amp; equity</h3><canvas id="equity" aria-label="Grafik saldo dan ekuitas"></canvas><p class="note" id="status" aria-live="polite"></p><button class="action" data-tab="history">Lihat riwayat</button></section>
+</div>
+<section class="card" id="history" hidden><h2>Riwayat basket</h2><p class="note">Satu baris = satu basket tertutup. Jam memakai UTC.</p><button id="download" class="action">Unduh riwayat CSV</button><div class="scroll"><table><thead><tr><th>Mulai UTC</th><th>Tutup UTC</th><th>Arah</th><th>Posisi</th><th>P/L bersih USD</th><th>Alasan</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="card" id="data" hidden><h2>Data &amp; akun simulasi</h2><form id="accountForm" autocomplete="off"><div class="grid"><label>Modal awal (USD)<input id="capital" type="number" min="1" max="1000000000" step="any" value="100" required></label><label>Leverage (1 : x)<input id="leverage" type="number" min="1" max="10000" step="any" value="100" required></label><label>Contract size per lot<input id="contract" type="number" min=".00001" step="any" value="1" required></label><label>Spread (satuan harga)<input id="spread" type="number" min="0" step="any" value="6" required></label><label>Komisi buka-tutup (USD / lot)<input id="commission" type="number" min="0" step="any" value="2" required></label><label>Slippage per sisi (satuan harga)<input id="slip" type="number" min="0" step="any" value=".5" required></label></div></form><div class="section"><h3>Impor data sendiri</h3><label>CSV candle USD, maksimum 12 MB<input type="file" id="file" accept=".csv,text/csv"></label><p class="note" id="fileHelp">Kolom: timestamp,open,high,low,close. Timestamp: ISO dengan zona waktu, Unix detik atau Unix milidetik. Impor memakai timeframe file apa adanya. Cocokkan contract size, leverage dan biaya dengan spesifikasi broker.</p></div><p class="note">Mesin sederhana, satu arah per basket. Harga OHLC dianggap bid dan ask = bid + spread tetap. Tidak memodelkan urutan tick intrabar, swap atau aturan stop-out broker. Tidak menerima file MQ5 di editor ini.</p></section>
+</main></div>
+<script>
+'use strict';
+function simulate(bars,c){
+ const out=[],series=[{balance:c.capital,equity:c.capital}],m=[],a=2/(c.ema+1);let balance=c.capital,peak=c.capital,dd=0,side=0,legs=[],denied=0;
+ for(let i=0;i<bars.length;i++)m.push(i?bars[i].close*a+m[i-1]*(1-a):bars[i].close);
+ const quote=(p,s,close)=>s===1?(close?p-c.slip:p+c.spread+c.slip):(close?p+c.spread+c.slip:p-c.slip);
+ const pnl=(p)=>legs.reduce((n,l)=>n+(quote(p,side,true)-l.p)*side*c.lot*c.contract-c.commission*c.lot,0);
+ const mark=(p)=>{const e=balance+(legs.length?pnl(p):0);peak=Math.max(peak,e);dd=Math.max(dd,100*(peak-e)/peak);return e};
+ const close=(p,t,why)=>{let net=pnl(p);balance+=net;out.push({from:legs[0].t,to:t,side,legs:legs.length,net,why});legs=[];side=0};
+ const add=(p,t,s)=>{const fill=quote(p,s,false),units=c.lot*c.contract,margin=(legs.length+1)*Math.abs(fill)*units/c.leverage;
+ const existing=legs.length?pnl(p):0,newCost=(quote(p,s,true)-fill)*s*units-c.commission*c.lot;
+ if(balance+existing+newCost<margin){denied++;return}side=s;legs.push({p:fill,t,raw:p});};
+ for(let i=Math.max(c.ema,2);i<bars.length;i++){
+ const {open:p,close:end,t}=bars[i],signal=Math.sign(m[i-1]-m[i-2]);let closed=false;
+ if(legs.length){const net=pnl(p);mark(p);const why=net<=-c.sl?'Batas rugi':net>=c.tp?'Target profit':c.flip==='yes'&&signal===-side?'Sinyal berbalik':'';
+ if(why){close(p,t,why);closed=true}
+ else if(legs.length<c.max && ((c.layer==='profit'&&signal===side&&pnl(bars[i-1].close)>0)||(c.layer==='grid'&&((legs[0].raw-p)*side>=c.step*legs.length)))) add(p,t,side);}
+ if(!legs.length&&!closed&&signal&&(c.direction==='both'||(signal===1?c.direction==='buy':c.direction==='sell')))add(p,t,signal);
+ if(i===bars.length-1&&legs.length)close(end,t,'Akhir data');
+ series.push({balance,equity:mark(end)});
+ }
+ let win=0,gain=0,loss=0;for(const x of out){if(x.net>0){win++;gain+=x.net}else loss-=x.net}
+ return {m,out,series,balance,net:balance-c.capital,dd,pf:loss?gain/loss:gain?Infinity:0,win,denied};
+}
+function demo(asset,tf){
+ let seed=asset==='BTCUSD'?31:87,price=asset==='BTCUSD'?95000:3000,tot=720,ds=asset==='BTCUSD'?66:2;
+ const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296-.5);
+ return Array.from({length:tot},(_,i)=>{const open=price,close=price+=ds*(Math.sin(i/38)*.43+rng()*2.2);return {t:Date.UTC(2026,10,1)+i*tf*60000,open,close,high:Math.max(open,close)+ds*.4,low:Math.min(open,close)-ds*.4}});
+}
+function csv(raw){
+ const lines=raw.trim().replace(/^\uFEFF/,'').split(/\r?\n/),sep=lines[0].includes(';')?';':lines[0].includes('\t')?'\t':',';
+ const split=s=>s.split(sep).map(x=>x.trim().replace(/^"|"$/g,'')), header=split(lines.shift()).map(x=>x.toLowerCase()), at=['timestamp','open','high','low','close'].map(k=>header.indexOf(k));
+ if(at.some(i=>i<0))throw Error('Header CSV harus memuat timestamp,open,high,low,close.');
+ const bars=[];for(const [i,row] of lines.entries()){if(!row.trim())continue;const r=split(row),x=r[at[0]]??'',n=Number(x);
+ const t=/^\d{10}$/.test(x)?n*1000:/^\d{13}$/.test(x)?n:/T.*(Z|[+-]\d\d:?\d\d)$/i.test(x)?Date.parse(x):NaN;
+ const vals=at.slice(1).map(j=>r[j]?Number(r[j]):NaN),[open,high,low,close]=vals;
+ if(!Number.isFinite(t)||!vals.every(v=>Number.isFinite(v)&&v>0)||high<Math.max(open,close)||low>Math.min(open,close)||t<=(bars.at(-1)?.t??-Infinity))throw Error('CSV tidak valid atau waktunya tidak naik pada baris '+(i+2)+'.');
+ bars.push({t,open,high,low,close});}if(bars.length<3)throw Error('Butuh minimal tiga candle.');return bars;
+}
+const $=s=>document.getElementById(s), keys=['direction','ema','layer','lot','max','step','sl','tp','flip','capital','leverage','contract','spread','commission','slip'];let imported=null, report=null, view='editor', queued=null;
+const fmt=n=>new Intl.NumberFormat('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+const usd=n=>(n<0?'−':'')+'US$'+fmt(Math.abs(n)), stamp=t=>new Date(t).toISOString().slice(0,16).replace('T',' ');
+function mk(tag,txt){const el=document.createElement(tag);el.textContent=txt;return el}
+function table(el,rs){const fragment=document.createDocumentFragment();for(const r of rs){const tr=mk('tr','');for(const [i,x] of r.entries())tr.append(mk(i===0?'th':'td',x));fragment.append(tr)}el.replaceChildren(fragment)}
+function showError(e){$('error').textContent=e.message;$('error').hidden=false}
+function plot(el,lines){
+ if(!el.clientWidth)return;let ratio=Math.min(devicePixelRatio||1,2),w=el.clientWidth,h=el.clientHeight;el.width=w*ratio;el.height=h*ratio;const ctx=el.getContext('2d');ctx.scale(ratio,ratio);
+ const maxPoints=Math.max(100,w*2), temp=lines.map(([arr,color])=>[arr.length>maxPoints?arr.filter((_,i)=>i%Math.ceil(arr.length/maxPoints)===0||i===arr.length-1):arr,color]);
+ const vals=temp.flatMap(x=>x[0]);let lo=Math.min(...vals),hi=Math.max(...vals);if(!(hi>lo)){lo-=1;hi+=1} const x=i=>6+i*(w-12),y=v=>h-9-(v-lo)/(hi-lo)*(h-18);
+ ctx.strokeStyle='#e2e9f4';for(let i=0;i<5;i++){let yy=9+(h-18)*i/4;ctx.beginPath();ctx.moveTo(6,yy);ctx.lineTo(w-6,yy);ctx.stroke()}
+ for(const [arr,color] of temp){ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.beginPath();arr.forEach((v,i)=>{const xx=x(i/Math.max(1,arr.length-1)),yy=y(v);if(i)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy)});ctx.stroke()}
+}
+function charts(){
+ if(!report||view!=='editor')return;const {bars,r}=report;
+ plot($('price'),[[bars.slice(-250).map(b=>b.close),'#315fc6'],[r.m.slice(-250),'#b97325']]);
+ plot($('equity'),[[r.series.map(s=>s.balance),'#315fc6'],[r.series.map(s=>s.equity),'#139674']]);
+}
+function run(){
+ try{
+ const asset=$('market').value, tf=Number($('period').value);$('stepLabel').hidden=$('layer').value!=='grid';$('period').disabled=asset==='CSV';
+ for(const f of ['rulesForm','accountForm'])if(!$(f).checkValidity())throw Error('Ada angka di luar batas input. Periksa aturan strategi dan pengaturan akun.');
+ const c=Object.fromEntries(keys.map(k=>[k,$(k).type==='number'?$(k).valueAsNumber:$(k).value]));
+ const bars=asset==='CSV'?imported?.bars:demo(asset,tf);if(!bars)throw Error('Impor CSV dahulu lewat Data & akun.');if(bars.length<=c.ema)throw Error('Data terlalu pendek untuk periode EMA yang dipilih.');
+ const r=simulate(bars,c);report={r,bars};$('error').hidden=true;
+ table($('marketInfo'),[['Sumber',asset==='CSV'?imported.name:'Demo sintetis (bukan histori)'],['Pasar',asset==='CSV'?'OHLC USD dari CSV':asset+' M'+tf],['Jumlah candle',bars.length.toLocaleString('id-ID')],['Mulai UTC',stamp(bars[0].t)],['Akhir UTC',stamp(bars.at(-1).t)]]);
+ table($('stats'),[['Profit bersih',usd(r.net)],['Return',fmt(r.net/c.capital*100)+'%'],['Basket ditutup',r.out.length],['Total entry',r.out.reduce((n,x)=>n+x.legs,0)],['Win rate basket',r.out.length?fmt(r.win/r.out.length*100)+'%':'—'],['Profit factor',r.out.length?(Number.isFinite(r.pf)?fmt(r.pf):'∞'):'—'],['Drawdown equity (sampel)',fmt(r.dd)+'%'],['Entry ditolak margin',r.denied]]);
+ $('stats').firstElementChild.lastElementChild.className=r.net<0?'neg':r.net>0?'pos':'';
+ $('status').textContent=r.out.length?'Saldo akhir '+usd(r.balance)+'. Hasil dihitung dari asumsi biaya di Data & akun.':'Tidak ada basket yang masuk. Cek margin, lot, dan aturan entry.';
+ const frag=document.createDocumentFragment();for(const q of r.out.slice(-2000)){const tr=mk('tr','');for(const v of [stamp(q.from),stamp(q.to),q.side===1?'BUY':'SELL',q.legs,usd(q.net),q.why])tr.append(mk('td',v));frag.append(tr)}$('rows').replaceChildren(frag);$('download').disabled=!r.out.length;
+ charts();
+ }catch(e){report=null;$('stats').replaceChildren();$('rows').replaceChildren();$('download').disabled=true;$('status').textContent='Tidak ada hasil untuk pengaturan ini.';for(const k of ['equity','price'])$(k).width=$(k).width;showError(e)}
+}
+function tab(name){view=name;for(const x of ['editor','history','data'])$(x).hidden=x!==name;document.querySelectorAll('aside button,.tabs button').forEach(b=>{b.setAttribute(b.parentElement.tagName==='ASIDE'?'aria-current':'aria-pressed',String(b.dataset.tab===name))});charts()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));$('run').onclick=run;
+function auto(){clearTimeout(queued);queued=setTimeout(run,130)}
+document.querySelectorAll('input:not([type=file]), select').forEach(e=>{e.addEventListener('input',auto);e.addEventListener('change',auto)});
+document.querySelectorAll('form').forEach(f=>f.onsubmit=e=>{e.preventDefault();run()});
+$('file').onchange=async()=>{
+ const f=$('file').files[0];if(!f)return;
+ try{if(f.size>12*1024*1024)throw Error('Ukuran file melebihi 12 MB.');const bars=csv(await f.text());imported={name:f.name,bars};$('market').value='CSV';$('fileHelp').textContent=f.name+' berhasil dibaca: '+bars.length+' candle.';tab('editor');run()}
+ catch(e){showError(e);$('fileHelp').textContent='Impor ditolak. Data yang sebelumnya aktif tidak diubah.'}
+};
+$('download').onclick=()=>{if(!report?.r.out.length)return;const s=['entry_utc,exit_utc,side,entries,net_usd,reason',...report.r.out.map(q=>[new Date(q.from).toISOString(),new Date(q.to).toISOString(),q.side===1?'BUY':'SELL',q.legs,q.net.toFixed(6),q.why].join(','))].join('\n');const link=mk('a','');link.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));link.download='jarvis-backtest-history.csv'; link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)};
+new ResizeObserver(charts).observe($('editor'));run();
+</script></html>
