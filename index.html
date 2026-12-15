@@ -17,7 +17,28 @@ body{font-size:13px;color:#182732;background:var(--paper)}header{height:38px;pad
 <section class="card rules"><form id="rulesForm" autocomplete="off"><h2>Strategy features</h2>
 <div class="conditions"><label>◈ Entry amount (lot)<input id="lot" type="number" min=".001" max="100" step="any" value=".01" required></label><label>◉ Take Profit (USD)<input id="tp" type="number" min=".01" step="any" value="4" required></label><label>♢ Stop Loss (USD)<input id="sl" type="number" min=".01" step="any" value="2" required></label><label>♧ Max open positions<input id="max" type="number" min="1" max="10" step="1" value="3" required></label><label>▦ Layering<select id="layer"><option value="profit">Sinyal searah ketika posisi untung</option><option value="grid">Averaging down ketika harga melawan</option><option value="off">Nonaktif</option></select></label><label id="stepLabel" hidden>Jarak grid (satuan harga)<input id="step" type="number" min=".00001" step="any" value="150" required></label></div>
 <div class="section"><h3>Entry point and rules</h3><div class="rule"><strong>⇧ Bar Open</strong><p>Entry di pembukaan candle berikutnya.</p></div><div class="rule"><strong>⌁ Moving Average</strong><div class="grid"><label>Arah<select id="direction"><option value="both">BUY &amp; SELL</option><option value="buy">BUY saja</option><option value="sell">SELL saja</option></select></label><label>Periode EMA<input id="ema" type="number" min="2" max="500" step="1" value="20" required></label></div><p style="margin-top:5px">EMA naik → BUY. EMA turun → SELL.</p></div></div>
-<div class="section"><h3>Exit point and rules</h3><div class="rule out"><strong>⇩ Basket exit</strong><label>Sinyal berbalik<select id="flip"><option value="yes">Tutup semua posisi</option><option value="no">Tetap pegang sampai TP / SL</option></select></label><p style="margin-top:6px">TP/SL dinilai di pembukaan candle. Harga bisa melompati batas.</p></div></div></form></section>
+<div class="section"><h3>Exit point and rules</h3><div class="rule out"><strong>⇩ Basket exit</strong><label>Sinyal berbalik<select id="flip"><option value="yes">Tutup semua posisi</option><option value="no">Tetap pegang sampai TP / SL</option></select></label><p style="margin-top:6px">TP/SL dinilai di pembukaan candle. Harga bisa melompati batas.</p></div></div></form><details id="branchLab" class="rule">
+<summary><strong>Alur Jika–Maka &amp; proyek EA</strong></summary>
+<p>Susun cabang, lalu gerakkan harga di chart skenario untuk melihat keputusan dan hasil setelah biaya.</p>
+<div class="jl-row"><label>Proyek EA<select id="jl-project"></select></label><button type="button" id="jl-add">+ Tambah EA</button><button type="button" id="jl-example">Buat contoh SELL</button></div>
+<label>Nama proyek<input id="jl-name" maxlength="90"></label>
+<label>Lampirkan sumber .mq5 (opsional)<input id="jl-file" type="file" accept=".mq5"></label>
+<p id="jl-source" class="note"></p><details id="jl-inspect" hidden><summary>Petunjuk entry &amp; exit dari MQ5</summary><p class="note">Ini cuplikan kode yang terdeteksi, bukan aturan yang sudah diterjemahkan. Cek kondisi lengkapnya sebelum memetakan.</p><pre id="jl-preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto"></pre><details><summary>Lihat sumber lengkap</summary><textarea id="jl-code" readonly rows="8" style="width:100%" aria-label="Sumber MQ5"></textarea></details></details>
+<p class="note">MQ5 tidak dijalankan atau diterjemahkan otomatis. Simulasi hanya memakai aturan di bawah. File dan proyek disimpan di browser ini, bukan di GitHub.</p>
+<div id="jl-rules"></div><button type="button" id="jl-root">+ Tambah aturan</button>
+<h3>Coba Skenario</h3>
+<p class="note">Mulai setelah SELL pertama terisi. Jalur buatan, bukan backtest MT5 atau harga live.</p>
+<div id="jl-settings" class="jl-row"></div>
+<label>Jalur harga (poin relatif terhadap Bid awal, pisahkan dengan koma)<input id="jl-path"></label>
+<div class="jl-row"><button type="button" id="jl-run">Jalankan skenario</button><label>Ubah langkah harga<input type="range" id="jl-step" min="0" max="0" value="0" disabled></label><label>Geser harga langkah (poin)<input type="range" id="jl-move" min="-500" max="500" value="0" step="1" disabled></label></div>
+<p id="jl-msg" role="status" aria-live="polite"></p>
+<svg id="jl-chart" viewBox="0 0 640 170" role="img" aria-label="Jalur harga skenario dan langkah aktif"></svg>
+<p id="jl-compare" class="note"></p><ol id="jl-log"></ol>
+</details>
+<style>
+#branchLab{margin-top:12px;min-width:0}#branchLab summary{cursor:pointer;padding:5px 0}#branchLab input,#branchLab select{width:100%;min-width:0}#branchLab label{display:block;margin:5px 0}#branchLab .jl-row{display:flex;flex-wrap:wrap;gap:5px 9px;align-items:end;margin:5px 0}#branchLab .jl-row>*{flex:1 1 118px;min-width:0}#branchLab button{cursor:pointer;padding:6px 7px;white-space:normal}#branchLab .jl-node{border-left:3px solid #638695;padding:5px 0 6px 7px;margin:6px 0}#branchLab .jl-node .jl-node{border-left-width:2px}#jl-chart{width:100%;background:#1a2831;border-radius:5px;display:block}#jl-log{max-height:220px;overflow:auto;padding-inline-start:24px}#jl-log li{margin:.45em 0;overflow-wrap:anywhere}#jl-source{overflow-wrap:anywhere}
+</style>
+</section>
 <section class="card results"><h2>Backtest stats</h2><table><tbody id="stats"></tbody></table><h3>Balance chart</h3><div class="chartshell"><canvas id="equity" aria-label="Grafik saldo dan ekuitas"></canvas></div><p class="note" id="status" aria-live="polite"></p><button class="action" data-tab="history">Lihat riwayat</button></section>
 </div>
 <section class="card widePanel" id="statsPage" hidden><h2>Statistik backtest</h2><table><tbody id="statsFull"></tbody></table><h3>Balance chart</h3><div class="chartshell"><canvas id="equityFull" aria-label="Grafik saldo dan ekuitas lengkap"></canvas></div><p class="note">Drawdown berasal dari sampel harga, bukan urutan tick intrabar. Demo sintetis bukan bukti profit.</p></section>
@@ -127,3 +148,162 @@ $('file').onchange=async()=>{
 $('download').onclick=()=>{if(!report?.r.out.length)return;const s=['entry_utc,exit_utc,side,entries,net_usd,reason',...report.r.out.map(q=>[new Date(q.from).toISOString(),new Date(q.to).toISOString(),q.side===1?'BUY':'SELL',q.legs,q.net.toFixed(6),q.why].join(','))].join('\n');const link=mk('a','');link.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));link.download='jarvis-backtest-history.csv'; link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)};
 new ResizeObserver(charts).observe($('editor'));run();
 </script></html>
+<script>
+(function(){
+'use strict';
+const CONDITIONS={rise:'Harga naik dari entry SELL awal (poin)',fall:'Harga turun dari entry SELL awal (poin)',net:'Estimasi basket bersih mencapai (USD)',trailing:'Trailing aktif dan turun dari puncak (USD)',buy:'BUY hedge aktif',return:'Harga kembali ke atau di bawah entry SELL awal',always:'Selalu (saat cabang ini diperiksa)'};
+const ACTIONS={close:'Tutup semua posisi & batalkan pending',closeSell:'Tutup posisi SELL',cancel:'Batalkan pending',sell:'Tambah satu layer SELL',hedge:'Buka satu BUY hedge',unhedge:'Tutup BUY hedge',arm:'Aktifkan trailing basket',wait:'Tunggu'};
+const defaults={point:.01,size:.01,contract:100,spread:20,slip:2,fee:7,risk:12,trail:1.5,max:3,pending:1};
+const cfgLabels={point:'Nilai 1 poin (harga)',size:'Lot per posisi',contract:'Ukuran kontrak / lot',spread:'Spread (poin)',slip:'Slippage (poin)',fee:'Komisi 2 sisi (USD/lot)',risk:'Batas rugi basket (USD)',trail:'Jarak trailing (USD)',max:'Maks. posisi terbuka',pending:'Pending tersisa (jumlah)'};
+const examplePath='0, 120, 300, 430, 90, -30, -250, -650, -800, -480';
+function rule(test='rise',value=300,action='close'){return {test,value,action,yes:[],no:[]};}
+function example(){
+ const a=rule('rise',300,'hedge'), b=rule('return',0,'unhedge'), p=rule('net',2,'arm');
+ a.yes.push(b);b.yes.push(rule('net',2,'arm'));a.no.push(p);return [a];
+}
+function inspectMQ5(code) {
+ const mask=code.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,x=>x.replace(/[^\n]/g,' '));
+ const raw=code.split(/\r?\n/), lines=mask.split(/\r?\n/);
+ const entry=/\b(?:Buy(?:StopLimit|Stop|Limit)?|Sell(?:StopLimit|Stop|Limit)?|PositionOpen|TRADE_ACTION_PENDING|ORDER_TYPE_(?:BUY|SELL)(?:_STOP(?:_LIMIT)?|_LIMIT)?)\b/i;
+ const exit=/\b(?:PositionClose(?:By|Partial)?|PositionModify|OrderDelete|OrderModify|TRADE_ACTION_SLTP|TRADE_ACTION_REMOVE)\b|\.\s*(?:sl|tp)\s*=/i;
+ const find=(rule)=>{const hits=[];for(let i=0;i<lines.length&&hits.length<12;i++)if(rule.test(lines[i])){const from=Math.max(0,i-2);const until=Math.min(lines.length,i+2);hits.push(raw.slice(from,until).map((line,k)=>String(from+k+1)+': '+line.trim().slice(0,200)).join('\n'));}return hits;};
+ return {entry:find(entry),exit:find(exit)};
+}
+function simulateBranch(roots, path, c, cap=path.length, comparison=false) {
+ let closed=0, pending=c.pending, peak=null, legs=[], active=roots, last=0, done=false, anchor=null;
+ const log=[], marks=[], used=new Set(), fmt=n=>n.toFixed(2);
+ const slip=c.slip*c.point, spread=c.spread*c.point, size=c.size*c.contract, fee=c.fee*c.size;
+ const event=(i,s)=>log.push({i,s});
+ const pl=(l,p)=>((l.sell?l.fill-(p+spread+slip):p-slip-l.fill)*size)-fee;
+ const net=p=>closed+legs.reduce((sum,l)=>sum+pl(l,p),0);
+ function open(sell,p){const fill=sell?p-slip:p+spread+slip;legs.push({sell,fill});return fill;}
+ function close(p,keep){legs=legs.filter(l=>{if(keep(l))return true;closed+=pl(l,p);return false;});}
+ function stop(p){close(p,()=>false);pending=0;done=true;}
+ function check(test,v,p,n) {
+  const move=(p+spread-anchor)/c.point;
+  switch(test){case 'rise':return move+1e-7>=v;case 'fall':return -move+1e-7>=v;case 'net':return n>=v;case 'trailing':return peak!==null&&peak-n>=v;case 'buy':return legs.some(l=>!l.sell);case 'return':return move<=0;case 'always':return true;default:return false;}
+ }
+ function choose(list,p,n,depth=0){if(depth>10)return null;for(const r of list){if(used.has(r))continue;if(check(r.test,r.value,p,n))return r;const alt=choose(r.no,p,n,depth+1);if(alt)return alt;}return null;}
+ for(let i=0;i<cap;i++){
+  const bid=path[i]*c.point;last=bid;
+  if(i===0){anchor=open(true,bid);event(i,'SELL awal terisi. Pending tersisa: '+pending+'.');}
+  if(!done){
+   const n=net(bid);
+   if(n<=-c.risk){stop(bid);event(i,'Batas rugi diprioritaskan: posisi ditutup, pending dibatalkan.');}
+   else if(peak!==null&&peak-n>=c.trail){stop(bid);event(i,'Trailing tersentuh: posisi ditutup, pending dibatalkan.');}
+   else {
+    if(peak!==null)peak=Math.max(peak,n);
+    if(i>0){
+     const r=choose(active,bid,n);
+     if(r){
+      const action=comparison&&r.action==='hedge'?'close':r.action;
+      let ok=true;
+      switch(action){
+       case 'close':stop(bid);break;
+       case 'closeSell':ok=legs.some(l=>l.sell);if(ok)close(bid,l=>!l.sell);break;
+       case 'cancel':pending=0;break;
+       case 'sell':ok=legs.length<c.max;if(ok)open(true,bid);break;
+       case 'hedge':ok=legs.length<c.max&&!legs.some(l=>!l.sell);if(ok)open(false,bid);break;
+       case 'unhedge':ok=legs.some(l=>!l.sell);if(ok)close(bid,l=>l.sell);break;
+       case 'arm':ok=legs.length>0&&n>0;if(ok)peak=Math.max(peak??n,n);break;
+       case 'wait':break;
+      }
+      event(i,'JIKA '+CONDITIONS[r.test]+(['rise','fall','net','trailing'].includes(r.test)?' '+r.value:'')+' → '+ACTIONS[action]+(ok?'':' (ditahan: syarat tindakan tidak terpenuhi)')+'.');
+      if(ok){used.add(r);if(r.yes.length)active=r.yes;}
+      if(!legs.length&&!pending){done=true;event(i,'Siklus selesai. Jalankan ulang untuk siklus baru.');}
+      if(!done&&net(bid)<=-c.risk){stop(bid);event(i,'Batas rugi tercapai setelah biaya tindakan; siklus ditutup.');}
+     }
+    }
+   }
+  }
+  marks.push({p:path[i],net:net(bid)});
+ }
+ return {log,marks,net:net(last),closed,remaining:legs.length,pending,done};
+}
+if(typeof module==='object'&&module.exports){module.exports={simulateBranch,defaults,example,examplePath,rule,inspectMQ5};return;}
+const $=id=>document.getElementById('jl-'+id);
+const key='JARVIS.BranchProjects.v1';
+const project=(name,rules=[])=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2),name,rules,settings:{...defaults},path:examplePath,source:null});
+let app;
+try{app=JSON.parse(localStorage.getItem(key));}catch{}
+if(!app||!Array.isArray(app.list)||!app.list.length) {const p=project('Contoh SELL berbalik',example());app={list:[p],selected:p.id};}
+let p=app.list.find(x=>x.id===app.selected)||app.list[0], drawStep=0, dirty=false;
+function message(s){$('msg').textContent=s;}
+function save(){try{localStorage.setItem(key,JSON.stringify(app));return true;}catch{message('Penyimpanan browser penuh atau diblokir. Perubahan hanya berlaku sampai halaman ditutup.');return false;}}
+function node(tag,text,root){const e=document.createElement(tag);if(text!==null)e.textContent=text;if(root)root.append(e);return e;}
+function button(text,root,fun){const b=node('button',text,root);b.type='button';b.addEventListener('click',fun);return b;}
+function field(root,title){return node('label',title,root);}
+function select(root,options,val,fun){const e=node('select',null,root);for(const [v,t] of Object.entries(options)){const o=node('option',t,e);o.value=v;}e.value=val;e.onchange=()=>fun(e.value);return e;}
+function number(root,value,fun,min=0){const e=node('input',null,root);e.type='number';e.min=min;e.step='any';e.value=value;e.onchange=()=>{if(e.value!==''&&e.validity.valid&&Number.isFinite(+e.value))fun(+e.value);else e.value=value;};return e;}
+function mark(){dirty=true;[ $('step'),$('move') ].forEach(e=>e.disabled=true);$('log').replaceChildren();$('chart').replaceChildren();$('compare').textContent='';message('Skenario berubah. Tekan Jalankan skenario.');save();}
+function renderRules(){
+ const root=$('rules');root.replaceChildren();
+ function list(items,root,depth){items.forEach((r,idx)=>{
+  const d=node('div',null,root);d.className='jl-node';
+  const line=node('div',null,d);line.className='jl-row';
+  select(field(line,'Jika'),CONDITIONS,r.test,v=>{r.test=v;mark();renderRules();});
+  if(['rise','fall','net','trailing'].includes(r.test))number(field(line,'Ambang'),r.value,v=>{r.value=v;mark();});
+  select(field(line,'Maka'),ACTIONS,r.action,v=>{r.action=v;mark();});
+  button('Hapus aturan',d,()=>{if(confirm('Hapus aturan ini beserta cabangnya?')){items.splice(idx,1);mark();renderRules();}});
+  if(depth<8){for(const [slot,label] of [['yes','Setelah tindakan berhasil'],['no','Kalau tidak']]){
+   const sub=node('div',null,d);
+   if(r[slot].length)node('small',label,sub);
+   list(r[slot],sub,depth+1);
+   button(slot==='yes'?'+ Tambah aturan lanjutan':'+ Kalau tidak',sub,()=>{if(r[slot].length>=8)return;r[slot].push(rule());mark();renderRules();});
+  }}
+ });}
+ if(!p.rules.length)node('p','Belum ada aturan. Tambahkan satu untuk mulai.',root);
+ list(p.rules,root,0);
+}
+function render(){
+ const pick=$('project');pick.replaceChildren();for(const q of app.list){const o=node('option',q.name,pick);o.value=q.id;}pick.value=p.id;
+ $('name').value=p.name;$('path').value=p.path;$('file').value='';
+ $('source').textContent=p.source?'Sumber tersimpan: '+p.source.name+' ('+p.source.bytes+' byte). Isi tidak dieksekusi.':'Belum ada sumber MQ5.';
+ $('inspect').hidden=!p.source;$('code').value=p.source?.code||'';
+ if(p.source){const a=inspectMQ5(p.source.code);$('preview').textContent='ENTRY\n'+(a.entry.join('\n\n')||'Tidak terdeteksi. Bisa ditulis lewat fungsi lain.')+'\n\nEXIT / UBAH ORDER\n'+(a.exit.join('\n\n')||'Tidak terdeteksi. Bisa ditulis lewat fungsi lain.');}
+ else $('preview').textContent='';
+ const settings=$('settings');settings.replaceChildren();
+ for(const [k,title] of Object.entries(cfgLabels))number(field(settings,title),p.settings[k],v=>{p.settings[k]=['max','pending'].includes(k)?Math.floor(v):v;mark();},['point','contract','size','risk','trail'].includes(k)?0.000001:k==='max'?1:0);
+ renderRules();mark();
+}
+function drawChart(all,now){
+ const svg=$('chart');svg.replaceChildren();let low=Math.min(...all),range=(Math.max(...all)-low)||1;
+ const xy=(v,i)=>[24+i*591/Math.max(1,all.length-1),145-(v-low)*117/range];
+ function add(tag,attrs){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [a,v] of Object.entries(attrs))el.setAttribute(a,v);svg.append(el);}
+ add('polyline',{points:all.map((v,i)=>xy(v,i).join(',')).join(' '),fill:'none',stroke:'#6ed8c4','stroke-width':'3'});
+ const [x,y]=xy(all[now],now);add('line',{x1:x,x2:x,y1:9,y2:156,stroke:'#e3b574','stroke-dasharray':'4 4'});add('circle',{cx:x,cy:y,r:5,fill:'#e3b574'});
+}
+function getPath(){const chunks=$('path').value.split(',').map(x=>x.trim());if(chunks.length<2||chunks.length>50||chunks.some(x=>!x||!Number.isFinite(Number(x))||Math.abs(Number(x))>1000000)||Number(chunks[0])!==0)throw Error('Isi 2–50 angka dipisah koma, dan mulai dengan 0.');return chunks.map(Number);}
+function hasHedge(rs){return rs.some(r=>r.action==='hedge'||hasHedge(r.yes)||hasHedge(r.no));}
+function run(reset=false){
+ try{
+  if(!p.rules.length){message('Tambah aturan dulu agar skenario bisa dijalankan.');return;}
+  const path=getPath();if(reset||dirty)drawStep=path.length-1;dirty=false;
+  const step=$('step');step.max=path.length-1;step.value=drawStep;step.disabled=false;
+  const shift=$('move');shift.min=Math.min(-500,path[drawStep]-100);shift.max=Math.max(500,path[drawStep]+100);shift.value=path[drawStep];shift.disabled=drawStep===0;
+  drawChart(path,drawStep);
+  const r=simulateBranch(p.rules,path,p.settings,drawStep+1);
+  message('Langkah '+(drawStep+1)+'/'+path.length+' · Harga '+path[drawStep]+' poin · Estimasi bersih '+r.net.toFixed(2)+' USD · Terealisasi '+r.closed.toFixed(2)+' USD · Posisi '+r.remaining+' · Pending '+r.pending);
+  $('log').replaceChildren();for(const x of r.log)node('li','Langkah '+(x.i+1)+': '+x.s,$('log'));
+  $('compare').textContent=hasHedge(p.rules)?'Jalur yang sama pada langkah ini: aturan pilihan '+r.net.toFixed(2)+' USD; jika aksi hedge diganti tutup semua '+simulateBranch(p.rules,path,p.settings,drawStep+1,true).net.toFixed(2)+' USD. Jika masih terbuka, angka adalah estimasi penutupan.':'';
+ }catch(e){message(e.message);}
+}
+function add(ex){const q=project(ex?'Contoh SELL berbalik':'EA '+(app.list.length+1),ex?example():[]);app.list.push(q);p=q;app.selected=q.id;render();}
+$('project').onchange=()=>{p=app.list.find(x=>x.id===$('project').value)||p;app.selected=p.id;render();};
+$('name').onchange=()=>{p.name=$('name').value.trim().slice(0,90)||'Tanpa nama';render();};
+$('add').onclick=()=>add(false);$('example').onclick=()=>add(true);
+$('root').onclick=()=>{if(p.rules.length<12){p.rules.push(rule());mark();renderRules();}};
+$('file').onchange=async()=>{const f=$('file').files[0], target=p;if(!f)return;if(!/\.mq5$/i.test(f.name)||f.size>512*1024||!f.size){message('Pilih file sumber .mq5 hingga 512 KB.');return;}
+ try{const bytes=new Uint8Array(await f.arrayBuffer());let enc='utf-8';if(bytes[0]===255&&bytes[1]===254)enc='utf-16le';if(bytes[0]===254&&bytes[1]===255)enc='utf-16be';
+ target.source={name:f.name,bytes:f.size,code:new TextDecoder(enc).decode(bytes)};
+ if(!target.rules.length&&/^EA \d+$/.test(target.name))target.name=f.name.slice(0,-4);
+ if(p===target){render();const saved=save();if(saved)message('Sumber MQ5 tersimpan. Petakan aturan entry/exit di atas sebelum menjalankan skenario.');}else save();
+ }catch{message('File MQ5 tidak terbaca.');}
+};
+$('path').onchange=()=>{p.path=$('path').value;mark();};
+$('run').onclick=()=>{p.path=$('path').value;save();run(true);};
+$('step').oninput=()=>{drawStep=+$('step').value;run();};
+$('move').oninput=()=>{try{const a=getPath();a[drawStep]=+$('move').value;p.path=$('path').value=a.join(', ');run();}catch(e){message(e.message);}};
+$('move').onchange=save;render();
+})();
+</script>
